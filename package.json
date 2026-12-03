@@ -1,0 +1,19 @@
+{
+  "name": "devstash",
+  "private": true,
+  "packageManager": "pnpm@12.8.1",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel -r dev",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "test:api": "pnpm --filter @devstash/api test",
+    "test:web": "pnpm --filter @devstash/web test",
+    "db:migrate": "pnpm --filter @devstash/api db:migrate",
+    "db:seed": "pnpm --filter @devstash/api db:seed"
+  }
+}
