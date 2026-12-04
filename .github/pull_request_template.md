@@ -8,6 +8,7 @@
 
 ## Checklist
 - [ ] Spec updated or referenced (`docs/specs/`)
+- [ ] `pnpm lint` passes
 - [ ] `pnpm typecheck` passes
 - [ ] `pnpm test` passes
 - [ ] `pnpm build` passes
