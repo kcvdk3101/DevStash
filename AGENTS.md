@@ -13,6 +13,18 @@ You are working in **DevStash**, a `pnpm` monorepo with `apps/web` (Next.js App 
 - **Small, vertical slices:** Keep changes focused on one slice at a time (API + validation + tests, or UI + tests).
 - **Type safety everywhere:** No `any` in TypeScript. Validate all external inputs at the boundary with `zod`.
 
+## Spec-Driven Development Workflow (3-Agent Pipeline)
+For any non-trivial feature or enhancement, follow this 3-role pipeline with explicit human approval between phases:
+
+| Agent | Responsibility | Definition File |
+| :--- | :--- | :--- |
+| **BA Agent** | Create/link GitHub Project item & Issue (via `gh` CLI), analyze requirements & codebase, define numbered Acceptance Criteria (`AC-1`, `AC-2`...), and draft `docs/specs/NNN-slug.md`. | `.agents/ba.md` |
+| **Build Agent** | Read approved spec & ACs, propose an Implementation Plan, implement Backend/Frontend vertical slices with unit/integration tests, and verify build/typecheck/lint/test. | `.agents/build.md` |
+| **Test Agent** | Independently verify every AC against the implementation, run code/security review and local smoke checks, and produce a QA sign-off report before PR/merge. | `.agents/test.md` |
+
+- **Phase Gates:** `BA (Spec Approved)` → `Build (Plan Approved + Code & Tests Pass)` → `Test (QA & Security Sign-off)` → `PR`.
+- When acting as a specific role, read its Definition File and only load the skills listed for that role.
+
 ## Backend (`apps/api`) Conventions
 - All routes live under `/api/*` and return JSON.
 - Error responses must use the consistent shape: `{ "error": { "code": "STRING_CODE", "message": "Human readable message" } }`.
