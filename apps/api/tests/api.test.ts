@@ -141,4 +141,105 @@ describe("DevStash API", () => {
     expect(notFoundRes.status).toBe(404);
     expect(notFoundRes.body.error.code).toBe("NOT_FOUND");
   });
+
+  it("supports pinning snippets with default false, ordering, validation, and ownership (AC-1..AC-4)", async () => {
+    const ownerAgent = request.agent(app);
+    const otherAgent = request.agent(app);
+
+    const ownerReg = await ownerAgent.post("/api/auth/register").send({
+      email: "pin-owner@example.com",
+      name: "Pin Owner",
+      password: "supersecretpassword",
+    });
+    expect(ownerReg.status).toBe(201);
+
+    const otherReg = await otherAgent.post("/api/auth/register").send({
+      email: "pin-other@example.com",
+      name: "Pin Other",
+      password: "supersecretpassword",
+    });
+    expect(otherReg.status).toBe(201);
+
+    // AC-1: Default isPinned is false
+    const createA = await ownerAgent.post("/api/snippets").send({
+      title: "Older Snippet A",
+      language: "ts",
+      content: "console.log('A');",
+      tags: ["pin-test"],
+    });
+    expect(createA.status).toBe(201);
+    expect(createA.body.snippet.isPinned).toBe(false);
+    const idA = createA.body.snippet.id as string;
+
+    const createB = await ownerAgent.post("/api/snippets").send({
+      title: "Newer Snippet B",
+      language: "ts",
+      content: "console.log('B');",
+      tags: ["pin-test"],
+    });
+    expect(createB.status).toBe(201);
+    const idB = createB.body.snippet.id as string;
+
+    // AC-2: Owner toggles pin on Snippet A and persists it
+    const pinRes = await ownerAgent.patch(`/api/snippets/${idA}`).send({ isPinned: true });
+    expect(pinRes.status).toBe(200);
+    expect(pinRes.body.snippet.isPinned).toBe(true);
+
+    const getARes = await ownerAgent.get(`/api/snippets/${idA}`);
+    expect(getARes.status).toBe(200);
+    expect(getARes.body.snippet.isPinned).toBe(true);
+
+    // AC-3: Pinned Snippet A stays ahead of Snippet B even after B is updated
+    const updateBRes = await ownerAgent
+      .patch(`/api/snippets/${idB}`)
+      .send({ title: "Newer Snippet B Updated" });
+    expect(updateBRes.status).toBe(200);
+
+    const listRes = await ownerAgent.get("/api/snippets?tag=pin-test");
+    expect(listRes.status).toBe(200);
+    expect(listRes.body.items.map((item: { id: string }) => item.id)).toEqual([idA, idB]);
+    expect(listRes.body.items[0].isPinned).toBe(true);
+    expect(listRes.body.items[1].isPinned).toBe(false);
+
+    // AC-3: Pinned snippet appears first on paginated page 1
+    const pagedRes = await ownerAgent.get("/api/snippets?tag=pin-test&page=1&limit=1");
+    expect(pagedRes.status).toBe(200);
+    expect(pagedRes.body.total).toBe(2);
+    expect(pagedRes.body.items.map((item: { id: string }) => item.id)).toEqual([idA]);
+
+    // AC-1/AC-2: Creating with explicit isPinned: true persists immediately
+    const createC = await ownerAgent.post("/api/snippets").send({
+      title: "Explicitly Pinned C",
+      language: "ts",
+      content: "console.log('C');",
+      tags: ["pin-test"],
+      isPinned: true,
+    });
+    expect(createC.status).toBe(201);
+    expect(createC.body.snippet.isPinned).toBe(true);
+    const idC = createC.body.snippet.id as string;
+
+    const delC = await ownerAgent.delete(`/api/snippets/${idC}`);
+    expect(delC.status).toBe(204);
+
+    // AC-2: Toggle pin off
+    const unpinRes = await ownerAgent.patch(`/api/snippets/${idA}`).send({ isPinned: false });
+    expect(unpinRes.status).toBe(200);
+    expect(unpinRes.body.snippet.isPinned).toBe(false);
+
+    // AC-4: Validation, authentication, and ownership checks
+    const badPinRes = await ownerAgent.patch(`/api/snippets/${idA}`).send({ isPinned: "yes" });
+    expect(badPinRes.status).toBe(400);
+    expect(badPinRes.body.error.code).toBe("VALIDATION_ERROR");
+
+    const unauthRes = await request(app).patch(`/api/snippets/${idA}`).send({ isPinned: true });
+    expect(unauthRes.status).toBe(401);
+    expect(unauthRes.body.error.code).toBe("UNAUTHORIZED");
+
+    const forbiddenRes = await otherAgent
+      .patch(`/api/snippets/${idA}`)
+      .send({ isPinned: true });
+    expect(forbiddenRes.status).toBe(403);
+    expect(forbiddenRes.body.error.code).toBe("FORBIDDEN");
+  });
 });

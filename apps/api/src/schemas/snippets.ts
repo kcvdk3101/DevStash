@@ -7,6 +7,7 @@ export const createSnippetSchema = z.object({
   notes: z.string().max(5000).optional().default(""),
   tags: z.array(z.string().min(1).max(32)).max(12).optional().default([]),
   isPublic: z.boolean().optional().default(false),
+  isPinned: z.boolean().optional().default(false),
 });
 
 export const updateSnippetSchema = createSnippetSchema.partial();
