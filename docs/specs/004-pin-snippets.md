@@ -1,12 +1,12 @@
 # Feature Spec: Pin Snippets to Top of List
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Author:** Khoi Vuong
 - **Date:** 2026-12-05
 - **Tracking Issues:**
   - Backend: [#2](https://github.com/kcvdk3101/DevStash/issues/2) — Done (PR [#5](https://github.com/kcvdk3101/DevStash/pull/5))
   - UI: [#3](https://github.com/kcvdk3101/DevStash/issues/3) — Done (PR [#6](https://github.com/kcvdk3101/DevStash/pull/6))
-  - Integration: [#4](https://github.com/kcvdk3101/DevStash/issues/4)
+  - Integration: [#4](https://github.com/kcvdk3101/DevStash/issues/4) — Done (QA Sign-off)
 
 ## 1. Problem & Goal
 As an authenticated developer, I want to pin frequently used snippets so they always stay at the top of my snippet list regardless of when other unpinned snippets are edited.
@@ -46,5 +46,5 @@ In `apps/api/prisma/schema.prisma` (`Snippet` model):
 
 ## 7. Test Plan
 - [x] Backend unit & integration tests (`apps/api/tests/snippets-schema.test.ts`, `apps/api/tests/api.test.ts`): verified `AC-1`, `AC-2`, `AC-3`, `AC-4` (12/12 passed).
-- [X] Frontend component/UI tests (`apps/web/tests/`): verify `AC-5`, `AC-6` (and update existing snippet fixtures with `isPinned`).
-- [ ] Verification: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`.
+- [x] Frontend component/UI tests (`apps/web/tests/pin-snippets.test.tsx`, `apps/web/tests/snippet-detail.test.tsx`): verified `AC-5`, `AC-6` (12/12 web tests passed).
+- [x] Verification & Smoke Test: `pnpm lint`, `pnpm typecheck`, `pnpm test` (24/24 passed), `pnpm build`, and local `pnpm dev` smoke test passed.
