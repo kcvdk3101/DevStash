@@ -4,7 +4,7 @@
 - **Author:** Khoi Vuong
 - **Date:** 2026-12-05
 - **Tracking Issues:**
-  - Backend: [#2](https://github.com/kcvdk3101/DevStash/issues/2)
+  - Backend: [#2](https://github.com/kcvdk3101/DevStash/issues/2) — Done (PR [#5](https://github.com/kcvdk3101/DevStash/pull/5))
   - UI: [#3](https://github.com/kcvdk3101/DevStash/issues/3)
   - Integration: [#4](https://github.com/kcvdk3101/DevStash/issues/4)
 
@@ -45,6 +45,6 @@ In `apps/api/prisma/schema.prisma` (`Snippet` model):
 - If toggling pin on the frontend fails (network/`500`), surface an error message rather than leaving stale UI state.
 
 ## 7. Test Plan
-- [ ] Integration tests (`apps/api/tests/api.test.ts`): verify `AC-1`, `AC-2`, `AC-3`, `AC-4`.
+- [x] Backend unit & integration tests (`apps/api/tests/snippets-schema.test.ts`, `apps/api/tests/api.test.ts`): verified `AC-1`, `AC-2`, `AC-3`, `AC-4` (12/12 passed).
 - [ ] Frontend component/UI tests (`apps/web/tests/`): verify `AC-5`, `AC-6` (and update existing snippet fixtures with `isPinned`).
 - [ ] Verification: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`.

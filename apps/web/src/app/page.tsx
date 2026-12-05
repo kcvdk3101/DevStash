@@ -3,7 +3,7 @@
 import { Check, Code2, Copy, LogOut, Plus, Search, Share2, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ExternalLinkIcon } from "@/components/icons";
+import { ExternalLinkIcon, PinIcon } from "@/components/icons";
 import { api, type Snippet, type User } from "@/lib/api";
 
 const LANGUAGES = ["typescript", "python", "bash", "sql", "json"] as const;
@@ -24,6 +24,8 @@ export default function HomePage() {
   const [tagFilter, setTagFilter] = useState<string>("");
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [pinError, setPinError] = useState<string | null>(null);
+  const [pinningId, setPinningId] = useState<string | null>(null);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [formTitle, setFormTitle] = useState("");
@@ -131,6 +133,30 @@ export default function HomePage() {
       isPublic: !snippet.isPublic,
     });
     setSnippets((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
+  }
+
+  async function handleTogglePin(snippet: Snippet) {
+    setPinError(null);
+    setPinningId(snippet.id);
+    try {
+      const { snippet: updated } = await api.updateSnippet(snippet.id, {
+        isPinned: !snippet.isPinned,
+      });
+      setSnippets((prev) =>
+        prev
+          .map((s) => (s.id === updated.id ? updated : s))
+          .sort((a, b) => {
+            if (a.isPinned !== b.isPinned) {
+              return a.isPinned ? -1 : 1;
+            }
+            return b.updatedAt.localeCompare(a.updatedAt);
+          })
+      );
+    } catch (err) {
+      setPinError(err instanceof Error ? err.message : "Failed to update pin status");
+    } finally {
+      setPinningId(null);
+    }
   }
 
   async function handleDelete(id: string) {
@@ -314,7 +340,14 @@ export default function HomePage() {
                 }`}
               >
                 <div className="mb-1 flex items-center justify-between gap-2">
-                  <span className="truncate text-sm font-medium text-white">{s.title}</span>
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    {s.isPinned && (
+                      <span title="Pinned" aria-label="Pinned" className="shrink-0 text-amber-400">
+                        <PinIcon className="h-3 w-3" />
+                      </span>
+                    )}
+                    <span className="truncate text-sm font-medium text-white">{s.title}</span>
+                  </span>
                   <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] text-zinc-300">
                     {s.language}
                   </span>
@@ -360,6 +393,19 @@ export default function HomePage() {
                   <ExternalLinkIcon className="h-4 w-4" />
                 </Link>
                 <button
+                  type="button"
+                  disabled={pinningId === selected.id}
+                  onClick={() => void handleTogglePin(selected)}
+                  className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs disabled:opacity-60 ${
+                    selected.isPinned
+                      ? "border-amber-500/50 bg-amber-500/10 text-amber-300"
+                      : "border-zinc-700 bg-zinc-900 text-zinc-300 hover:bg-zinc-800"
+                  }`}
+                >
+                  <PinIcon className="h-3.5 w-3.5" />
+                  {selected.isPinned ? "Pinned" : "Pin"}
+                </button>
+                <button
                   onClick={() => handleCopy(selected.content)}
                   className="flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs text-zinc-200 hover:bg-zinc-800"
                 >
@@ -386,6 +432,15 @@ export default function HomePage() {
                 </button>
               </div>
             </div>
+
+            {pinError && (
+              <div
+                role="alert"
+                className="mb-4 rounded-lg border border-rose-500/40 bg-rose-950/30 px-3 py-2 text-xs text-rose-300"
+              >
+                {pinError}
+              </div>
+            )}
 
             {selected.isPublic && selected.shareId && (
               <div className="mb-4 rounded-lg border border-emerald-500/30 bg-emerald-500/5 px-3 py-2 text-xs text-emerald-300">
