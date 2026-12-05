@@ -11,6 +11,7 @@ const sampleSnippet: Snippet = {
   notes: "Use for strict API calls.",
   tags: ["ts", "http"],
   isPublic: false,
+  isPinned: false,
   shareId: null,
   createdAt: "2026-12-03T00:00:00.000Z",
   updatedAt: "2026-12-03T00:00:00.000Z",

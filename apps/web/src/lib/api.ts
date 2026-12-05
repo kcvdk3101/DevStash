@@ -13,6 +13,7 @@ export interface Snippet {
   notes: string;
   tags: string[];
   isPublic: boolean;
+  isPinned: boolean;
   shareId: string | null;
   createdAt: string;
   updatedAt: string;
@@ -67,6 +68,7 @@ export const api = {
     notes?: string;
     tags?: string[];
     isPublic?: boolean;
+    isPinned?: boolean;
   }) => request<{ snippet: Snippet }>("/api/snippets", { method: "POST", body: JSON.stringify(body) }),
   updateSnippet: (
     id: string,
@@ -77,6 +79,7 @@ export const api = {
       notes: string;
       tags: string[];
       isPublic: boolean;
+      isPinned: boolean;
     }>
   ) =>
     request<{ snippet: Snippet }>(`/api/snippets/${id}`, {
