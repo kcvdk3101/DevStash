@@ -30,6 +30,7 @@ function serializeSnippet(row: {
   notes: string;
   tags: string;
   isPublic: boolean;
+  isPinned: boolean;
   shareId: string | null;
   userId: string;
   createdAt: Date;
@@ -43,6 +44,7 @@ function serializeSnippet(row: {
     notes: row.notes,
     tags: parseTags(row.tags),
     isPublic: row.isPublic,
+    isPinned: row.isPinned,
     shareId: row.shareId,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -79,7 +81,7 @@ snippetsRouter.get("/", async (req, res, next) => {
         userId,
         ...(lang ? { language: lang } : {}),
       },
-      orderBy: { updatedAt: "desc" },
+      orderBy: [{ isPinned: "desc" }, { updatedAt: "desc" }],
     });
 
     const keyword = q?.trim().toLowerCase();
@@ -129,6 +131,7 @@ snippetsRouter.post("/", async (req, res, next) => {
         notes: data.notes,
         tags: JSON.stringify(data.tags.map((t) => t.trim().toLowerCase())),
         isPublic: data.isPublic,
+        isPinned: data.isPinned,
         shareId,
         userId: req.user!.userId,
       },
@@ -161,6 +164,7 @@ snippetsRouter.patch("/:id", async (req, res, next) => {
           ? { tags: JSON.stringify(data.tags.map((t) => t.trim().toLowerCase())) }
           : {}),
         ...(data.isPublic !== undefined ? { isPublic: data.isPublic } : {}),
+        ...(data.isPinned !== undefined ? { isPinned: data.isPinned } : {}),
         shareId: nextShareId,
       },
     });
