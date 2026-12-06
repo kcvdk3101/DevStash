@@ -1,0 +1,33 @@
+name: Setup DevStash Workspace
+description: Setup pnpm, Node.js with cache, install dependencies, and optionally generate Prisma Client
+
+inputs:
+  node-version:
+    description: Node.js version to use
+    required: false
+    default: '22'
+  prisma-generate:
+    description: Whether to run prisma generate for @devstash/api
+    required: false
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - name: Setup pnpm
+      uses: pnpm/action-setup@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+        cache: pnpm
+
+    - name: Install dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile
+
+    - name: Generate Prisma Client
+      if: ${{ inputs.prisma-generate == 'true' }}
+      shell: bash
+      run: pnpm --filter @devstash/api db:generate
