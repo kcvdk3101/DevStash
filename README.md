@@ -5,7 +5,6 @@ A lightweight full-stack monorepo (`Next.js 15` + `Express` + `Prisma` + `Postgr
 ## Live Demo
 
 - **Web App:** https://dev-stash-eight-theta.vercel.app
-  *(Hosted on Render Free + Neon Free — the first request after 15 minutes of inactivity may take ~30–50 seconds for API cold start.)*
 
 ### Workspace Dashboard
 
@@ -15,11 +14,13 @@ A lightweight full-stack monorepo (`Next.js 15` + `Express` + `Prisma` + `Postgr
 
 ![DevStash Sign In](docs/assets/devstash-login.png)
 
-## Production Architecture (`$0` Free-Tier Stack)
+## Tech Stack
 
-- **Frontend (`apps/web` on Vercel):** Next.js App Router + Tailwind CSS. Proxies `/api/*` via Next.js `rewrites()` (`API_INTERNAL_URL`) so browser auth cookies (`devstash_token`) remain same-origin (`HttpOnly`, `SameSite=Lax`, `Secure`).
-- **Backend (`apps/api` on Render Free):** Express + TypeScript + Prisma + Zod + JWT auth (`trust proxy` enabled, fail-fast `JWT_SECRET` validation in production).
-- **Database (Neon Free):** Managed **PostgreSQL 16** (Singapore region), schema migrations applied via `prisma migrate deploy`.
+- **Frontend:** Next.js 15 (App Router), React, TypeScript, Tailwind CSS
+- **Backend:** Express, TypeScript, Prisma ORM, Zod, JWT (`HttpOnly` cookies) + bcrypt
+- **Database:** PostgreSQL 16
+- **Testing & CI/CD:** Vitest, React Testing Library, Supertest, GitHub Actions
+- **Deployment:** Vercel (Web), Render (API), Neon (PostgreSQL)
 
 ## Workspace Structure
 
@@ -66,8 +67,6 @@ devstash/
    cp apps/api/.env.example apps/api/.env
    cp apps/web/.env.example apps/web/.env.local
    ```
-
-   *(On macOS Homebrew PostgreSQL, update `DATABASE_URL` and `TEST_DATABASE_URL` in `apps/api/.env` to use your macOS username, e.g. `postgresql://<user>@localhost:5432/devstash_dev`.)*
 
 3. **Run migrations, seed sample data, and start dev servers:**
 
