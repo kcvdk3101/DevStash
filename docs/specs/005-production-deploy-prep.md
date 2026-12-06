@@ -1,6 +1,6 @@
 # Feature Spec: Production Deployment Prep (Vercel + Render + Neon PostgreSQL)
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Author:** BA Agent (approved by KhoiVuong)
 - **Date:** 2026-12-06
 - **GitHub Issues:** [#7](https://github.com/kcvdk3101/DevStash/issues/7) (Slice 1: Backend + CI), [#8](https://github.com/kcvdk3101/DevStash/issues/8) (Slice 2: Frontend), [#9](https://github.com/kcvdk3101/DevStash/issues/9) (Slice 3: QA)
@@ -60,7 +60,7 @@ Existing `/api/*` routes, payloads, and error response shapes remain unchanged.
 - **Cookie Clearing Over HTTPS:** Browsers may ignore `clearCookie` if `secure` / `sameSite` / `httpOnly` attributes do not match the original `Set-Cookie` header.
 
 ## 7. Test Plan
-- [ ] Unit tests in `apps/api/tests/` verifying `getJwtSecret()` fail-fast behavior in `NODE_ENV=production` (missing or `< 32` chars) and `clearAuthCookie` / `setAuthCookie` attribute parity.
-- [ ] Integration tests in `apps/api/tests/api.test.ts` passing against local PostgreSQL (`devstash_test`).
-- [ ] Frontend unit/component tests (`pnpm --filter @devstash/web test`) + Next.js config/API client verification (`API_URL` relative path default).
-- [ ] Local QA verification: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, and end-to-end smoke test (`pnpm dev`) over Next.js `/api/*` proxy against PostgreSQL (`devstash_dev`).
+- [x] Unit tests in `apps/api/tests/` verifying `getJwtSecret()` fail-fast behavior in `NODE_ENV=production` (missing or `< 32` chars) and `clearAuthCookie` / `setAuthCookie` attribute parity.
+- [x] Integration tests in `apps/api/tests/api.test.ts` passing against local PostgreSQL (`devstash_test`).
+- [x] Frontend unit/component tests (`pnpm --filter @devstash/web test`) + Next.js config/API client verification (`API_URL` relative path default).
+- [x] Local QA verification: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, and end-to-end smoke test (`pnpm dev`) over Next.js `/api/*` proxy against PostgreSQL (`devstash_dev`).
