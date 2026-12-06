@@ -1,19 +1,30 @@
 name: CD
 
 on:
-  push:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
 
+concurrency:
+  group: cd-production
+  cancel-in-progress: false
+
 permissions:
   contents: read
-  packages: write
 
 jobs:
   publish-images:
-    name: Build & Push Docker Images
+    name: Build & Push (${{ matrix.service }})
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
     strategy:
+      fail-fast: false
       matrix:
         include:
           - service: api
@@ -21,8 +32,13 @@ jobs:
           - service: web
             dockerfile: apps/web/Dockerfile
     steps:
-      - name: Checkout
+      - name: Checkout tested commit
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
 
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v3
@@ -31,12 +47,49 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          context: git
+          images: ghcr.io/${{ github.repository_owner }}/devstash-${{ matrix.service }}
+          tags: |
+            type=raw,value=latest
+            type=sha,format=long,prefix=
+
       - name: Build and push ${{ matrix.service }}
         uses: docker/build-push-action@v6
         with:
           context: .
           file: ${{ matrix.dockerfile }}
           push: true
-          tags: |
-            ghcr.io/${{ github.repository_owner }}/devstash-${{ matrix.service }}:latest
-            ghcr.io/${{ github.repository_owner }}/devstash-${{ matrix.service }}:${{ github.sha }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+
+  verify-deployments:
+    name: Deploy & Smoke Check (${{ matrix.env_name }})
+    needs: [publish-images]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: ${{ matrix.env_name }}
+      url: ${{ matrix.app_url }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - env_name: production-api
+            app_url: https://devstash-api-f1t2.onrender.com
+            check_url: https://devstash-api-f1t2.onrender.com/api/health
+          - env_name: production-web
+            app_url: https://dev-stash-eight-theta.vercel.app
+            check_url: https://dev-stash-eight-theta.vercel.app
+    steps:
+      - name: Verify ${{ matrix.env_name }} is healthy
+        run: |
+          curl --fail --silent --show-error --location \
+            --max-time 60 --retry 5 --retry-delay 10 --retry-all-errors \
+            "${{ matrix.check_url }}" > /dev/null
+          echo "${{ matrix.env_name }} is reachable at ${{ matrix.app_url }}"
