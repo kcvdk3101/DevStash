@@ -22,7 +22,10 @@ Translate an approved spec (`docs/specs/NNN-slug.md`) into a concrete Implementa
    - Run `pnpm typecheck`, `pnpm lint`, `pnpm test`, and `pnpm build` (when UI/build changes) and report exact outputs.
    - Inspect `git diff` to self-review the slice against `AC-*` and `AGENTS.md` conventions.
    - Update the linked GitHub Project item status to **`In review`**.
-   - With user confirmation, post the Implementation Plan & summary comment on the GitHub Issue, commit/push the feature branch, and open a PR referencing `Closes #<issue>`.
+   - With user confirmation, post the Implementation Plan & summary comment on the GitHub Issue, commit/push the feature branch, and open a PR referencing `Closes #<issue>` with:
+     - **Assignees:** Assign the repo owner (`kcvdk3101`).
+     - **Labels:** Apply matching label(s) from the repository's existing default labels only (`gh label list`; never create new labels).
+     - **Projects:** Link the PR to **`DevStash Project`** (Project #8).
 
 ## Hand-off Gate (Stop & Ask Approval)
 - Do **not** merge to `main` or mark the overall spec `Implemented` on your own.
