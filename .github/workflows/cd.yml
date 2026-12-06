@@ -51,11 +51,12 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
-          context: git
           images: ghcr.io/${{ github.repository_owner }}/devstash-${{ matrix.service }}
           tags: |
             type=raw,value=latest
-            type=sha,format=long,prefix=
+            type=raw,value=${{ github.event.workflow_run.head_sha || github.sha }}
+          labels: |
+            org.opencontainers.image.revision=${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Build and push ${{ matrix.service }}
         uses: docker/build-push-action@v6
@@ -90,6 +91,6 @@ jobs:
       - name: Verify ${{ matrix.env_name }} is healthy
         run: |
           curl --fail --silent --show-error --location \
-            --max-time 60 --retry 5 --retry-delay 10 --retry-all-errors \
+            --max-time 30 --retry 5 --retry-delay 10 --retry-all-errors \
             "${{ matrix.check_url }}" > /dev/null
           echo "${{ matrix.env_name }} is reachable at ${{ matrix.app_url }}"
