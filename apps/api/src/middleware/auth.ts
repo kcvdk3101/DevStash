@@ -3,6 +3,7 @@ import jwt from "jsonwebtoken";
 import { AppError } from "../lib/errors.js";
 
 export const TOKEN_COOKIE_NAME = "devstash_token";
+export const MIN_PRODUCTION_JWT_SECRET_LENGTH = 32;
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
 export interface AuthPayload {
@@ -18,8 +19,27 @@ declare global {
   }
 }
 
-function getJwtSecret(): string {
+export function getJwtSecret(): string {
+  if (process.env.NODE_ENV === "production") {
+    const secret = process.env.JWT_SECRET?.trim();
+    if (!secret || secret.length < MIN_PRODUCTION_JWT_SECRET_LENGTH) {
+      throw new Error(
+        `JWT_SECRET must be set and at least ${MIN_PRODUCTION_JWT_SECRET_LENGTH} characters long in production`
+      );
+    }
+    return secret;
+  }
+
   return process.env.JWT_SECRET || "dev-secret-change-me";
+}
+
+export function getAuthCookieOptions() {
+  return {
+    httpOnly: true,
+    sameSite: "lax" as const,
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+  };
 }
 
 export function signAuthToken(payload: AuthPayload): string {
@@ -28,16 +48,13 @@ export function signAuthToken(payload: AuthPayload): string {
 
 export function setAuthCookie(res: Response, token: string): void {
   res.cookie(TOKEN_COOKIE_NAME, token, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    ...getAuthCookieOptions(),
     maxAge: SEVEN_DAYS_MS,
-    path: "/",
   });
 }
 
 export function clearAuthCookie(res: Response): void {
-  res.clearCookie(TOKEN_COOKIE_NAME, { path: "/" });
+  res.clearCookie(TOKEN_COOKIE_NAME, getAuthCookieOptions());
 }
 
 export function requireAuth(req: Request, _res: Response, next: NextFunction): void {
