@@ -1,8 +1,14 @@
 import { execSync } from "node:child_process";
+import os from "node:os";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-process.env.DATABASE_URL = "file:./test.db";
+const defaultUser = encodeURIComponent(os.userInfo().username);
+const testDatabaseUrl =
+  process.env.TEST_DATABASE_URL ||
+  `postgresql://${defaultUser}@localhost:5432/devstash_test`;
+
+process.env.DATABASE_URL = testDatabaseUrl;
 process.env.JWT_SECRET = "test-secret";
 
 import { createApp } from "../src/app.js";
@@ -13,10 +19,10 @@ const app = createApp();
 describe("DevStash API", () => {
   beforeAll(() => {
     execSync("pnpm exec prisma db push --force-reset --skip-generate", {
-      env: { ...process.env, DATABASE_URL: "file:./test.db" },
+      env: { ...process.env, DATABASE_URL: testDatabaseUrl },
       stdio: "inherit",
     });
-  });
+  }, 20_000);
 
   afterAll(async () => {
     await prisma.$disconnect();

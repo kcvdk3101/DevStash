@@ -1,5 +1,8 @@
 import "dotenv/config";
 import { createApp } from "./app.js";
+import { getJwtSecret } from "./middleware/auth.js";
+
+getJwtSecret();
 
 const port = Number(process.env.PORT || 4000);
 const app = createApp();
