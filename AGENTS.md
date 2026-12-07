@@ -42,3 +42,7 @@ Before finishing any change, run the relevant checks:
 - `pnpm typecheck`
 - `pnpm lint`
 - `pnpm test`
+
+## Git & Commit Conventions
+- Whenever the user asks the Agent to create a Git commit, always append the `Co-authored-by` trailer (preceded by a blank line) to the commit message:
+  `Co-authored-by: Gemini <200291788+gemini-code-assist@users.noreply.github.com>`
