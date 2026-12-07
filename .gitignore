@@ -12,3 +12,4 @@ coverage/
 .env.*.local
 *.tsbuildinfo
 .DS_Store
+vercel-recovery-codes.txt

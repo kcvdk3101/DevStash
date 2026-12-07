@@ -15,8 +15,46 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Detect Changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      run_quality: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.shared == 'true' || steps.filter.outputs.api == 'true' || steps.filter.outputs.web == 'true' }}
+      run_api: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.shared == 'true' || steps.filter.outputs.api == 'true' }}
+      run_web: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.shared == 'true' || steps.filter.outputs.web == 'true' }}
+    steps:
+      - name: Checkout (for push diffs)
+        if: ${{ github.event_name == 'push' }}
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Filter changed paths
+        if: ${{ github.event_name != 'workflow_dispatch' }}
+        id: filter
+        uses: dorny/paths-filter@v4
+        with:
+          filters: |
+            shared:
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - '.github/workflows/ci.yml'
+              - '.github/actions/**'
+              - '.github/scripts/**'
+            api:
+              - 'apps/api/**'
+            web:
+              - 'apps/web/**'
+
   quality:
     name: Lint & Typecheck
+    needs: [changes]
+    if: ${{ needs.changes.outputs.run_quality == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -36,6 +74,8 @@ jobs:
 
   test-web:
     name: Web Tests
+    needs: [changes]
+    if: ${{ needs.changes.outputs.run_web == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -46,10 +86,29 @@ jobs:
         uses: ./.github/actions/setup-workspace
 
       - name: Run Web Tests
-        run: pnpm test:web
+        run: >-
+          pnpm --filter @devstash/web exec vitest run
+          --reporter=default
+          --reporter=github-actions
+          --reporter=json
+          --outputFile="${{ github.workspace }}/test-results/vitest-web.json"
+
+      - name: Publish Web Test Summary
+        if: always()
+        run: node .github/scripts/vitest-summary.mjs "Web Tests" "${{ github.workspace }}/test-results/vitest-web.json"
+
+      - name: Upload Web Test Report on Failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: vitest-web-report
+          path: test-results/vitest-web.json
+          retention-days: 7
 
   test-api:
     name: API Tests
+    needs: [changes]
+    if: ${{ needs.changes.outputs.run_api == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -79,7 +138,24 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/devstash_test
           TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/devstash_test
-        run: pnpm test:api
+        run: >-
+          pnpm --filter @devstash/api exec vitest run
+          --reporter=default
+          --reporter=github-actions
+          --reporter=json
+          --outputFile="${{ github.workspace }}/test-results/vitest-api.json"
+
+      - name: Publish API Test Summary
+        if: always()
+        run: node .github/scripts/vitest-summary.mjs "API Tests" "${{ github.workspace }}/test-results/vitest-api.json"
+
+      - name: Upload API Test Report on Failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: vitest-api-report
+          path: test-results/vitest-api.json
+          retention-days: 7
 
   build:
     name: Production Build
@@ -97,3 +173,37 @@ jobs:
 
       - name: Production Build
         run: pnpm build
+
+  ci-gate:
+    name: CI Gate
+    if: always()
+    needs: [changes, quality, test-web, test-api, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Summarize & Enforce CI Status
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          QUALITY_RESULT: ${{ needs.quality.result }}
+          TEST_WEB_RESULT: ${{ needs.test-web.result }}
+          TEST_API_RESULT: ${{ needs.test-api.result }}
+          BUILD_RESULT: ${{ needs.build.result }}
+        run: |
+          cat <<EOF >> "$GITHUB_STEP_SUMMARY"
+          ## 🚦 CI Gate Summary
+          | Job | Result |
+          | :--- | :--- |
+          | Detect Changes | \`$CHANGES_RESULT\` |
+          | Lint & Typecheck | \`$QUALITY_RESULT\` |
+          | Web Tests | \`$TEST_WEB_RESULT\` |
+          | API Tests | \`$TEST_API_RESULT\` |
+          | Production Build | \`$BUILD_RESULT\` |
+          EOF
+
+          for result in "$CHANGES_RESULT" "$QUALITY_RESULT" "$TEST_WEB_RESULT" "$TEST_API_RESULT" "$BUILD_RESULT"; do
+            if [[ "$result" != "success" && "$result" != "skipped" ]]; then
+              echo "::error::CI Gate failed because an upstream job finished with status '$result'."
+              exit 1
+            fi
+          done
+          echo "All required CI checks passed (or were safely skipped)!"
