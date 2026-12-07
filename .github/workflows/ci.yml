@@ -29,14 +29,14 @@ jobs:
     steps:
       - name: Checkout (for push diffs)
         if: ${{ github.event_name == 'push' }}
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
       - name: Filter changed paths
         if: ${{ github.event_name != 'workflow_dispatch' }}
         id: filter
-        uses: dorny/paths-filter@v4
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         with:
           filters: |
             shared:
@@ -59,7 +59,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Workspace
         uses: ./.github/actions/setup-workspace
@@ -72,6 +72,11 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      - name: Dependency Security Audit
+        run: |
+          pnpm audit --prod --json > "${{ github.workspace }}/audit-report.json" || true
+          node .github/scripts/audit-summary.mjs "${{ github.workspace }}/audit-report.json"
+
   test-web:
     name: Web Tests
     needs: [changes]
@@ -80,7 +85,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Workspace
         uses: ./.github/actions/setup-workspace
@@ -99,7 +104,7 @@ jobs:
 
       - name: Upload Web Test Report on Failure
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: vitest-web-report
           path: test-results/vitest-web.json
@@ -127,7 +132,7 @@ jobs:
           --health-retries 5
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Workspace
         uses: ./.github/actions/setup-workspace
@@ -151,7 +156,7 @@ jobs:
 
       - name: Upload API Test Report on Failure
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: vitest-api-report
           path: test-results/vitest-api.json
@@ -164,7 +169,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Workspace
         uses: ./.github/actions/setup-workspace
