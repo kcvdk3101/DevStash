@@ -1,0 +1,30 @@
+{
+  "safety-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./hooks/safety-guard.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "main-branch-edit-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "edit_file|write_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./hooks/main-branch-edit-guard.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
