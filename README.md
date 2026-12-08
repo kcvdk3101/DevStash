@@ -31,11 +31,15 @@ devstash/
 │   ├── ba.md                   # BA Agent: GitHub Issues/Project + Spec & ACs
 │   ├── build.md                # Build Agent: Plan, vertical slices, tests & PR rules
 │   ├── test.md                 # Test Agent: QA, security review & local smoke test
-│   └── skills/                 # Modular AI agent skills
+│   ├── hooks.json              # PreToolUse lifecycle hook definitions
+│   ├── hooks/                  # Deterministic safety & main-branch edit guards
+│   └── skills/                 # Modular AI agent skills (Progressive Disclosure)
 │       ├── write-spec/         # Turn an idea into a structured spec before coding
 │       ├── build-endpoint/     # Scaffold Express route + Zod validation + tests
-│       ├── react-feature/      # Scaffold Next.js UI feature + tests
-│       └── senior-review/      # Review diff for bugs, security, and edge cases
+│       ├── react-feature/      # Scaffold Next.js UI feature + performance + tests
+│       ├── senior-review/      # Review diff for security, architecture & performance
+│       ├── prisma-migration/   # Safe PostgreSQL schema changes + static risk scan
+│       └── github-pr-workflow/ # Preflight checks, commit trailer, PR & CI Gate
 ├── docs/
 │   ├── adr/                    # Architecture Decision Records
 │   ├── assets/                 # Production screenshots
