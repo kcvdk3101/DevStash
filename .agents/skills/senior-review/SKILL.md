@@ -1,20 +1,27 @@
 ---
 name: senior-review
 description: >-
-  Use this skill when the user asks to review changes, check code quality before a PR,
-  or audit security, performance, and test coverage in DevStash.
+  Performs a severity-grouped senior code review of the current diff or given files in DevStash,
+  covering correctness, security, architecture and performance, and test coverage. Use when the user
+  asks to review changes, check quality before a PR, or audit security, performance, or tests.
 ---
 
 # Senior Code Review
 
-Perform a thorough, constructive review of the current diff or specified files.
+Review the current diff (`git diff`) or the specified files. Detailed checks are in
+[security-and-quality-checklist.md](./references/security-and-quality-checklist.md).
 
 ## Checklist
-1. **Correctness & Edge Cases:** Null/undefined handling, race conditions, pagination bounds, ownership checks (`userId === req.user.id`).
-2. **Security:** No `passwordHash` leaks, Zod validation on all inputs, `HttpOnly` cookie flags, no raw SQL string interpolation.
-3. **Code Quality:** No duplicated logic, shallow nesting, clear error codes, no `any` types.
-4. **Tests:** Verify every new behavior and failure mode has a test.
-5. **Verification:** Run `pnpm lint`, `pnpm typecheck`, and `pnpm test` and report exact results.
+1. **Correctness & edge cases:** null handling, race conditions, pagination bounds, and ownership
+   checks (`existing.userId === req.user.userId`, note: `userId`, not `id`).
+2. **Security:** no `passwordHash` leaks, Zod validation on all inputs, `HttpOnly`/`SameSite=Lax` cookie,
+   no raw SQL interpolation, no XSS sinks.
+3. **Architecture & performance:** web god components (logic mixed with UI), redundant `useEffect`,
+   state not colocated; api fat route handlers, unbounded `findMany()` filtered in JS, N+1 queries.
+4. **Code quality:** no duplicated logic, shallow nesting, clear error codes, no `any`.
+5. **Tests:** every new behavior and failure mode is covered.
+6. **Verification:** run `pnpm lint`, `pnpm typecheck`, `pnpm test` and report exact results.
 
-## Output Format
-Group findings by severity: **Must Fix**, **Should Improve**, and **Nice to Have**, citing exact file paths and line numbers.
+## Output format
+Group findings by **Must Fix**, **Should Improve**, **Nice to Have**, citing exact file paths and
+line numbers. Judge the diff only; do not edit files unless the user approves.
