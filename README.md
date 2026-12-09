@@ -44,7 +44,7 @@ devstash/
 │   ├── adr/                    # Architecture Decision Records
 │   ├── assets/                 # Production screenshots
 │   ├── specs/                  # Feature specs (Draft -> Approved -> Implemented)
-│   └── templates/              # SPEC_TEMPLATE.md, ADR_TEMPLATE.md, TEST_PLAN_TEMPLATE.md
+│   └── templates/              # SPEC_TEMPLATE, ADR_TEMPLATE, TEST_PLAN_TEMPLATE, HANDOFF_TEMPLATE
 ├── .github/
 │   ├── pull_request_template.md
 │   └── workflows/
@@ -88,9 +88,9 @@ devstash/
 
 ## Spec-Driven 3-Agent SDLC Workflow
 
-Non-trivial features follow a gated **3-Agent Pipeline** tracked on GitHub Issues & Projects:
+Non-trivial features follow a gated **3-Agent Pipeline** with structured hand-offs (`docs/templates/HANDOFF_TEMPLATE.md`) tracked on GitHub Issues & Projects:
 
-1. **BA Agent (`.agents/ba.md`):** Analyze the codebase, create/link GitHub Issues & Project items, and draft `docs/specs/NNN-slug.md` with numbered Acceptance Criteria (`AC-1`, `AC-2`...) → *Gate: Spec Approved*.
-2. **Build Agent (`.agents/build.md`):** Propose an Implementation Plan, implement vertical slices on dedicated feature branches (`feat/...`) with unit + integration/component tests, verify checks, and open a PR → *Gate: Plan Approved + Code & Tests Pass*.
-3. **Test Agent (`.agents/test.md`):** Independently verify every AC, run `senior-review` security checks and local E2E smoke tests, mark spec `Implemented`, and sign off → *Gate: QA & Security Sign-off*.
+1. **BA Agent (`.agents/ba.md`):** Analyze the codebase, create/link GitHub Issues & Project items, and draft `docs/specs/NNN-slug.md` with numbered Acceptance Criteria (`AC-1`, `AC-2`...) → *Gate: Spec Approved + `BA -> Build` Hand-off*.
+2. **Build Agent (`.agents/build.md`):** Propose an Implementation Plan, implement vertical slices on dedicated feature branches (`feat/...`) following scoped `AGENTS.md` invariants and skills, verify checks, and open a PR → *Gate: Plan Approved + `Build -> Test` Hand-off*.
+3. **Test Agent (`.agents/test.md`):** Independently evaluate in an isolated context (Spec + `git diff` + Hand-off), verify every AC (`TEST_PLAN_TEMPLATE.md`), run `senior-review` security/performance checks, mark spec `Implemented`, and sign off → *Gate: QA & Security Sign-off*.
 4. **CI/CD (`.github/workflows/ci.yml`):** Every PR runs `pnpm lint`, `pnpm typecheck`, `pnpm test` (against `postgres:16-alpine`), and `pnpm build` before merging to `main`.
