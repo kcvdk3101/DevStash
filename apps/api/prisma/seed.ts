@@ -412,7 +412,7 @@ async function main() {
       language: s.language,
       content: s.content,
       notes: s.notes,
-      tags: JSON.stringify(s.tags),
+      tags: s.tags.map((t) => t.trim().toLowerCase()),
       isPublic: s.isPublic,
       shareId: s.shareId ?? null,
       userId: user.id,

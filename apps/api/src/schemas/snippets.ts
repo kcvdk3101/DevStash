@@ -1,11 +1,11 @@
 import { z } from "zod";
 
 const baseSnippetSchema = z.object({
-  title: z.string().min(1).max(160),
-  language: z.string().min(1).max(40),
+  title: z.string().trim().min(1).max(160),
+  language: z.string().trim().min(1).max(40),
   content: z.string().min(1),
   notes: z.string().max(5000),
-  tags: z.array(z.string().min(1).max(32)).max(12),
+  tags: z.array(z.string().trim().min(1).max(32)).max(12),
   isPublic: z.boolean(),
   isPinned: z.boolean(),
 });
@@ -35,3 +35,16 @@ export const snippetIdParamsSchema = z.object({
     .max(64)
     .regex(/^[a-zA-Z0-9_-]+$/, "Invalid snippet id"),
 });
+
+export const shareIdParamsSchema = z.object({
+  shareId: z
+    .string()
+    .trim()
+    .min(1)
+    .max(64)
+    .regex(/^[a-zA-Z0-9_-]+$/, "Invalid share id"),
+});
+
+export type CreateSnippetInput = z.infer<typeof createSnippetSchema>;
+export type UpdateSnippetInput = z.infer<typeof updateSnippetSchema>;
+export type ListSnippetsQuery = z.infer<typeof listQuerySchema>;

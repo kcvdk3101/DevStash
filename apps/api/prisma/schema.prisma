@@ -23,7 +23,7 @@ model Snippet {
   language  String
   content   String
   notes     String   @default("")
-  tags      String   @default("[]")
+  tags      String[] @default([])
   isPublic  Boolean  @default(false)
   isPinned  Boolean  @default(false)
   shareId   String?  @unique

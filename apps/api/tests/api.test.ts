@@ -248,4 +248,265 @@ describe("DevStash API", () => {
     expect(forbiddenRes.status).toBe(403);
     expect(forbiddenRes.body.error.code).toBe("FORBIDDEN");
   });
+
+  it("handles auth register/login/logout lifecycle and error boundaries (AC-4, AC-6, AC-7)", async () => {
+    const agent = request.agent(app);
+
+    const badReg = await agent.post("/api/auth/register").send({
+      email: "invalid-email",
+      name: "Auth User",
+      password: "supersecretpassword",
+    });
+    expect(badReg.status).toBe(400);
+    expect(badReg.body.error.code).toBe("VALIDATION_ERROR");
+
+    const reg = await agent.post("/api/auth/register").send({
+      email: "Auth-Flow@Example.com",
+      name: "  Auth Flow  ",
+      password: "supersecretpassword",
+    });
+    expect(reg.status).toBe(201);
+    expect(reg.body.user).toMatchObject({
+      email: "auth-flow@example.com",
+      name: "Auth Flow",
+    });
+    expect(reg.body.user.passwordHash).toBeUndefined();
+
+    const dupReg = await request(app).post("/api/auth/register").send({
+      email: "auth-flow@example.com",
+      name: "Duplicate",
+      password: "supersecretpassword",
+    });
+    expect(dupReg.status).toBe(409);
+    expect(dupReg.body.error.code).toBe("EMAIL_EXISTS");
+
+    const logout = await agent.post("/api/auth/logout");
+    expect(logout.status).toBe(200);
+    expect(logout.body).toEqual({ ok: true });
+
+    const meAfterLogout = await agent.get("/api/auth/me");
+    expect(meAfterLogout.status).toBe(401);
+    expect(meAfterLogout.body.error.code).toBe("UNAUTHORIZED");
+
+    const invalidTokenMe = await request(app)
+      .get("/api/auth/me")
+      .set("Authorization", "Bearer invalid-jwt-token");
+    expect(invalidTokenMe.status).toBe(401);
+    expect(invalidTokenMe.body.error.code).toBe("INVALID_TOKEN");
+
+    const badLogin = await agent.post("/api/auth/login").send({
+      email: "not-an-email",
+      password: "",
+    });
+    expect(badLogin.status).toBe(400);
+    expect(badLogin.body.error.code).toBe("VALIDATION_ERROR");
+
+    const wrongPass = await agent.post("/api/auth/login").send({
+      email: "auth-flow@example.com",
+      password: "wrong-password",
+    });
+    expect(wrongPass.status).toBe(401);
+    expect(wrongPass.body.error.code).toBe("INVALID_CREDENTIALS");
+
+    const unknownUser = await agent.post("/api/auth/login").send({
+      email: "nobody@example.com",
+      password: "supersecretpassword",
+    });
+    expect(unknownUser.status).toBe(401);
+    expect(unknownUser.body.error.code).toBe("INVALID_CREDENTIALS");
+
+    const login = await agent.post("/api/auth/login").send({
+      email: "AUTH-FLOW@example.com",
+      password: "supersecretpassword",
+    });
+    expect(login.status).toBe(200);
+    expect(login.body.user.email).toBe("auth-flow@example.com");
+    expect(login.body.user.passwordHash).toBeUndefined();
+
+    const meAfterLogin = await agent.get("/api/auth/me");
+    expect(meAfterLogin.status).toBe(200);
+    expect(meAfterLogin.body.user.email).toBe("auth-flow@example.com");
+  });
+
+  it("pushes filtering, exact tag match, ordering, and pagination into PostgreSQL (AC-1, AC-2, AC-7)", async () => {
+    const agent = request.agent(app);
+
+    const reg = await agent.post("/api/auth/register").send({
+      email: "query-user@example.com",
+      name: "Query User",
+      password: "supersecretpassword",
+    });
+    expect(reg.status).toBe(201);
+
+    const s1 = await agent.post("/api/snippets").send({
+      title: "Custom Hook Pattern",
+      language: "TypeScript",
+      content: "export function useToggle() { return false; }",
+      notes: "Toggle helper",
+      tags: ["React", " Hooks ", "react"],
+      isPinned: true,
+    });
+    expect(s1.status).toBe(201);
+    expect(s1.body.snippet.tags).toEqual(["react", "hooks"]);
+    const s1Id = s1.body.snippet.id as string;
+
+    const s2 = await agent.post("/api/snippets").send({
+      title: "Mobile Navigation",
+      language: "typescript",
+      content: "const stack = createStack();",
+      notes: "Screen setup",
+      tags: ["react-native"],
+    });
+    expect(s2.status).toBe(201);
+    const s2Id = s2.body.snippet.id as string;
+
+    const s3 = await agent.post("/api/snippets").send({
+      title: "Analyze Query Plan",
+      language: "sql",
+      content: "EXPLAIN ANALYZE SELECT 1;",
+      notes: "Check index usage",
+      tags: ["postgres", "db"],
+    });
+    expect(s3.status).toBe(201);
+    const s3Id = s3.body.snippet.id as string;
+
+    // Exact tag matching (`react` must NOT match `react-native`)
+    const exactTagRes = await agent.get("/api/snippets?tag=REACT");
+    expect(exactTagRes.status).toBe(200);
+    expect(exactTagRes.body.total).toBe(1);
+    expect(exactTagRes.body.items.map((item: { id: string }) => item.id)).toEqual([s1Id]);
+
+    // Case-insensitive language filter
+    const langRes = await agent.get("/api/snippets?lang=TYPESCRIPT");
+    expect(langRes.status).toBe(200);
+    expect(langRes.body.total).toBe(2);
+    expect(langRes.body.items.map((item: { id: string }) => item.id)).toEqual([s1Id, s2Id]);
+
+    // Keyword `q` matches exact normalized tags as well as title/content/notes
+    const qTagHooksRes = await agent.get("/api/snippets?q=hooks");
+    expect(qTagHooksRes.status).toBe(200);
+    expect(qTagHooksRes.body.total).toBe(1);
+    expect(qTagHooksRes.body.items[0].id).toBe(s1Id);
+
+    const qTagPostgresRes = await agent.get("/api/snippets?q=postgres");
+    expect(qTagPostgresRes.status).toBe(200);
+    expect(qTagPostgresRes.body.total).toBe(1);
+    expect(qTagPostgresRes.body.items[0].id).toBe(s3Id);
+
+    const qContentRes = await agent.get("/api/snippets?q=createStack");
+    expect(qContentRes.status).toBe(200);
+    expect(qContentRes.body.total).toBe(1);
+    expect(qContentRes.body.items[0].id).toBe(s2Id);
+
+    const qNotesRes = await agent.get("/api/snippets?q=index%20usage");
+    expect(qNotesRes.status).toBe(200);
+    expect(qNotesRes.body.total).toBe(1);
+    expect(qNotesRes.body.items[0].id).toBe(s3Id);
+
+    // Invalid pagination bounds fail Zod validation
+    const badPageRes = await agent.get("/api/snippets?page=0");
+    expect(badPageRes.status).toBe(400);
+    expect(badPageRes.body.error.code).toBe("VALIDATION_ERROR");
+
+    const badLimitRes = await agent.get("/api/snippets?limit=51");
+    expect(badLimitRes.status).toBe(400);
+    expect(badLimitRes.body.error.code).toBe("VALIDATION_ERROR");
+
+    // Cross-user isolation on GET /api/snippets and DELETE /api/snippets/:id boundaries
+    const otherAgent = request.agent(app);
+    await otherAgent.post("/api/auth/register").send({
+      email: "isolated-user@example.com",
+      name: "Isolated User",
+      password: "supersecretpassword",
+    });
+
+    const isolatedListRes = await otherAgent.get("/api/snippets");
+    expect(isolatedListRes.status).toBe(200);
+    expect(isolatedListRes.body.total).toBe(0);
+    expect(isolatedListRes.body.items).toEqual([]);
+
+    const unauthDel = await request(app).delete(`/api/snippets/${s1Id}`);
+    expect(unauthDel.status).toBe(401);
+    expect(unauthDel.body.error.code).toBe("UNAUTHORIZED");
+
+    const forbiddenDel = await otherAgent.delete(`/api/snippets/${s1Id}`);
+    expect(forbiddenDel.status).toBe(403);
+    expect(forbiddenDel.body.error.code).toBe("FORBIDDEN");
+
+    const notFoundDel = await agent.delete("/api/snippets/nonexistent_id_123");
+    expect(notFoundDel.status).toBe(404);
+    expect(notFoundDel.body.error.code).toBe("NOT_FOUND");
+
+    // Whitespace-only query params are treated as unset
+    const blankFilterRes = await agent.get("/api/snippets?q=%20%20&lang=%20&tag=%20");
+    expect(blankFilterRes.status).toBe(200);
+    expect(blankFilterRes.body.total).toBe(3);
+
+    // Pagination + pinned-first ordering
+    const page1 = await agent.get("/api/snippets?page=1&limit=2");
+    expect(page1.status).toBe(200);
+    expect(page1.body).toMatchObject({ total: 3, page: 1, limit: 2 });
+    expect(page1.body.items).toHaveLength(2);
+    expect(page1.body.items[0].id).toBe(s1Id);
+
+    const page2 = await agent.get("/api/snippets?page=2&limit=2");
+    expect(page2.status).toBe(200);
+    expect(page2.body).toMatchObject({ total: 3, page: 2, limit: 2 });
+    expect(page2.body.items).toHaveLength(1);
+
+    const combinedIds = [
+      ...page1.body.items.map((item: { id: string }) => item.id),
+      ...page2.body.items.map((item: { id: string }) => item.id),
+    ];
+    expect(new Set(combinedIds)).toEqual(new Set([s1Id, s2Id, s3Id]));
+  });
+
+  it("validates shareId and enforces visibility on GET /api/public/:shareId (AC-5, AC-6, AC-7)", async () => {
+    const ownerAgent = request.agent(app);
+
+    await ownerAgent.post("/api/auth/register").send({
+      email: "share-owner@example.com",
+      name: "Share Owner",
+      password: "supersecretpassword",
+    });
+
+    const created = await ownerAgent.post("/api/snippets").send({
+      title: "Public Regex Note",
+      language: "typescript",
+      content: "export const idRe = /^[a-zA-Z0-9_-]+$/;",
+      isPublic: true,
+    });
+    expect(created.status).toBe(201);
+    const snippetId = created.body.snippet.id as string;
+    const shareId = created.body.snippet.shareId as string;
+
+    const okPublic = await request(app).get(`/api/public/${shareId}`);
+    expect(okPublic.status).toBe(200);
+    expect(okPublic.body.snippet).toMatchObject({
+      id: snippetId,
+      shareId,
+      authorName: "Share Owner",
+    });
+    expect(okPublic.body.snippet.userId).toBeUndefined();
+
+    const badShareId = await request(app).get("/api/public/bad$share!");
+    expect(badShareId.status).toBe(400);
+    expect(badShareId.body.error.code).toBe("VALIDATION_ERROR");
+
+    const longShareId = await request(app).get(`/api/public/${"a".repeat(65)}`);
+    expect(longShareId.status).toBe(400);
+    expect(longShareId.body.error.code).toBe("VALIDATION_ERROR");
+
+    const missingShare = await request(app).get("/api/public/nonexistent_share_123");
+    expect(missingShare.status).toBe(404);
+    expect(missingShare.body.error.code).toBe("NOT_FOUND");
+
+    // Making snippet private hides it from /api/public/:shareId
+    const hideRes = await ownerAgent.patch(`/api/snippets/${snippetId}`).send({ isPublic: false });
+    expect(hideRes.status).toBe(200);
+
+    const hiddenPublic = await request(app).get(`/api/public/${shareId}`);
+    expect(hiddenPublic.status).toBe(404);
+    expect(hiddenPublic.body.error.code).toBe("NOT_FOUND");
+  });
 });
