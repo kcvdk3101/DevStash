@@ -48,8 +48,10 @@ jobs:
               - '.github/scripts/**'
             api:
               - 'apps/api/**'
+              - '!**/*.md'
             web:
               - 'apps/web/**'
+              - '!**/*.md'
 
   quality:
     name: Lint & Typecheck

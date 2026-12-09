@@ -6,13 +6,25 @@ import { authRouter } from "./routes/auth.js";
 import { healthRouter } from "./routes/health.js";
 import { publicSnippetsRouter, snippetsRouter } from "./routes/snippets.js";
 
+export function getCorsOrigin(): string {
+  const origin = process.env.CORS_ORIGIN?.trim();
+  if (process.env.NODE_ENV === "production") {
+    if (!origin) {
+      throw new Error("CORS_ORIGIN must be set in production");
+    }
+    return origin;
+  }
+
+  return origin || "http://localhost:3000";
+}
+
 export function createApp() {
   const app = express();
   app.set("trust proxy", 1);
 
   app.use(
     cors({
-      origin: process.env.CORS_ORIGIN || "http://localhost:3000",
+      origin: getCorsOrigin(),
       credentials: true,
     })
   );

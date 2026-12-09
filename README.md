@@ -52,7 +52,9 @@ devstash/
 │       └── cd.yml              # Main branch: build & push Docker images to GHCR
 ├── apps/
 │   ├── api/                    # Express + TypeScript + Prisma (PostgreSQL 16) + JWT auth
+│   │   └── AGENTS.md           # Backend invariants, security, layering & query rules
 │   └── web/                    # Next.js (App Router) + Tailwind CSS + /api/* proxy
+│       └── AGENTS.md           # Frontend invariants, thin pages, XSS & render perf rules
 ```
 
 ## Quick Start (Local PostgreSQL 16)

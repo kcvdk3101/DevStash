@@ -1,5 +1,6 @@
 import type { Response } from "express";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { getCorsOrigin } from "../src/app.js";
 import {
   clearAuthCookie,
   getAuthCookieOptions,
@@ -12,6 +13,7 @@ import {
 describe("auth production configuration", () => {
   const originalNodeEnv = process.env.NODE_ENV;
   const originalJwtSecret = process.env.JWT_SECRET;
+  const originalCorsOrigin = process.env.CORS_ORIGIN;
 
   afterEach(() => {
     if (originalNodeEnv === undefined) {
@@ -24,6 +26,12 @@ describe("auth production configuration", () => {
       delete process.env.JWT_SECRET;
     } else {
       process.env.JWT_SECRET = originalJwtSecret;
+    }
+
+    if (originalCorsOrigin === undefined) {
+      delete process.env.CORS_ORIGIN;
+    } else {
+      process.env.CORS_ORIGIN = originalCorsOrigin;
     }
   });
 
@@ -88,5 +96,21 @@ describe("auth production configuration", () => {
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
     expect(clearCookieSpy).toHaveBeenCalledWith(TOKEN_COOKIE_NAME, prodOptions);
+  });
+
+  it("uses localhost CORS fallback outside production and requires CORS_ORIGIN in production", () => {
+    process.env.NODE_ENV = "development";
+    delete process.env.CORS_ORIGIN;
+    expect(getCorsOrigin()).toBe("http://localhost:3000");
+
+    process.env.NODE_ENV = "production";
+    delete process.env.CORS_ORIGIN;
+    expect(() => getCorsOrigin()).toThrow(/CORS_ORIGIN must be set in production/);
+
+    process.env.CORS_ORIGIN = "   ";
+    expect(() => getCorsOrigin()).toThrow(/CORS_ORIGIN must be set in production/);
+
+    process.env.CORS_ORIGIN = " https://devstash.example.com ";
+    expect(getCorsOrigin()).toBe("https://devstash.example.com");
   });
 });
