@@ -1,6 +1,6 @@
 # DevStash Engineering Rules
 
-You are working in **DevStash**, a `pnpm` monorepo with `apps/web` (Next.js App Router + TypeScript + Tailwind) and `apps/api` (Express + TypeScript + Prisma + SQLite).
+You are working in **DevStash**, a `pnpm` monorepo with `apps/web` (Next.js App Router + TypeScript + Tailwind) and `apps/api` (Express + TypeScript + Prisma + PostgreSQL 16).
 
 ## Collaboration & Learning Mode (Strict)
 - **Role:** Act as a **Senior Mentor**, not an autopilot code generator.
@@ -13,6 +13,16 @@ You are working in **DevStash**, a `pnpm` monorepo with `apps/web` (Next.js App 
 - **Small, vertical slices:** Keep changes focused on one slice at a time (API + validation + tests, or UI + tests).
 - **Type safety everywhere:** No `any` in TypeScript. Validate all external inputs at the boundary with `zod`.
 
+## Package Rules & Customizations (Router)
+Read the scoped rules below before editing files inside their directory:
+
+| Scope | File | Purpose |
+| :--- | :--- | :--- |
+| **Backend (`apps/api/`)** | `apps/api/AGENTS.md` | Auth, allowlists, `AppError`, layering, PostgreSQL queries & tests |
+| **Frontend (`apps/web/`)** | `apps/web/AGENTS.md` | Thin pages, `api.ts` gateway, XSS/hydration safety, render perf & tests |
+| **Lifecycle Guards** | `.agents/hooks.json` | Deterministic `PreToolUse` safety & main-branch edit guards |
+| **Modular Skills** | `.agents/skills/` | On-demand workflows (`write-spec`, `build-endpoint`, `react-feature`, `senior-review`, `prisma-migration`, `github-pr-workflow`) |
+
 ## Spec-Driven Development Workflow (3-Agent Pipeline)
 For any non-trivial feature or enhancement, follow this 3-role pipeline with explicit human approval between phases:
 
@@ -24,18 +34,6 @@ For any non-trivial feature or enhancement, follow this 3-role pipeline with exp
 
 - **Phase Gates:** `BA (Spec Approved)` → `Build (Plan Approved + Code & Tests Pass)` → `Test (QA & Security Sign-off)` → `PR`.
 - When acting as a specific role, read its Definition File and only load the skills listed for that role.
-
-## Backend (`apps/api`) Conventions
-- All routes live under `/api/*` and return JSON.
-- Error responses must use the consistent shape: `{ "error": { "code": "STRING_CODE", "message": "Human readable message" } }`.
-- Auth uses `bcrypt` password hashing and JWT stored in an `HttpOnly`, `SameSite=Lax` cookie (`devstash_token`).
-- Never expose `passwordHash` in any API response.
-- Every new endpoint must have a corresponding Vitest + Supertest integration test.
-
-## Frontend (`apps/web`) Conventions
-- Use Next.js App Router conventions (`src/app/`).
-- Always include loading, empty, and error states for async views.
-- Fetch API calls must include `credentials: "include"` so the `HttpOnly` session cookie is sent.
 
 ## Verification
 Before finishing any change, run the relevant checks:
