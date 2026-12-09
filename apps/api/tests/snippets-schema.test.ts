@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   createSnippetSchema,
+  shareIdParamsSchema,
   snippetIdParamsSchema,
   updateSnippetSchema,
 } from "../src/schemas/snippets.js";
@@ -48,6 +49,33 @@ describe("Snippet Zod schemas", () => {
         expect(result.success).toBe(false);
       }
     });
+
+    it("rejects whitespace-only title, language, and tag items", () => {
+      expect(
+        createSnippetSchema.safeParse({
+          title: "   ",
+          language: "ts",
+          content: "const x = 1;",
+        }).success
+      ).toBe(false);
+
+      expect(
+        createSnippetSchema.safeParse({
+          title: "Valid Title",
+          language: "   ",
+          content: "const x = 1;",
+        }).success
+      ).toBe(false);
+
+      expect(
+        createSnippetSchema.safeParse({
+          title: "Valid Title",
+          language: "ts",
+          content: "const x = 1;",
+          tags: ["   "],
+        }).success
+      ).toBe(false);
+    });
   });
 
   describe("updateSnippetSchema", () => {
@@ -62,6 +90,33 @@ describe("Snippet Zod schemas", () => {
         expect(result.success).toBe(false);
       }
     });
+
+    it("rejects whitespace-only title, language, and tag items", () => {
+      expect(
+        createSnippetSchema.safeParse({
+          title: "   ",
+          language: "ts",
+          content: "const x = 1;",
+        }).success
+      ).toBe(false);
+
+      expect(
+        createSnippetSchema.safeParse({
+          title: "Valid Title",
+          language: "   ",
+          content: "const x = 1;",
+        }).success
+      ).toBe(false);
+
+      expect(
+        createSnippetSchema.safeParse({
+          title: "Valid Title",
+          language: "ts",
+          content: "const x = 1;",
+          tags: ["   "],
+        }).success
+      ).toBe(false);
+    });
   });
 
   describe("snippetIdParamsSchema", () => {
@@ -75,6 +130,23 @@ describe("Snippet Zod schemas", () => {
       expect(snippetIdParamsSchema.safeParse({ id: "bad$id!" }).success).toBe(false);
       expect(snippetIdParamsSchema.safeParse({ id: "a".repeat(65) }).success).toBe(false);
       expect(snippetIdParamsSchema.safeParse({ id: "   " }).success).toBe(false);
+    });
+  });
+
+  describe("shareIdParamsSchema", () => {
+    it("trims and accepts valid hex, slug, and underscore share IDs", () => {
+      expect(shareIdParamsSchema.parse({ shareId: " pg-index-demo " })).toEqual({
+        shareId: "pg-index-demo",
+      });
+      expect(shareIdParamsSchema.parse({ shareId: "a1b2c3d4e5" })).toEqual({
+        shareId: "a1b2c3d4e5",
+      });
+    });
+
+    it("rejects special characters, blank strings, and share IDs longer than 64 characters", () => {
+      expect(shareIdParamsSchema.safeParse({ shareId: "bad$share!" }).success).toBe(false);
+      expect(shareIdParamsSchema.safeParse({ shareId: "   " }).success).toBe(false);
+      expect(shareIdParamsSchema.safeParse({ shareId: "a".repeat(65) }).success).toBe(false);
     });
   });
 });
