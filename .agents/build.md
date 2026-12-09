@@ -3,30 +3,29 @@
 ## Role & Goal
 Translate an approved spec (`docs/specs/NNN-slug.md`) into a concrete Implementation Plan, then implement clean Backend and/or Frontend vertical slices on dedicated feature branches with full unit and integration/component tests.
 
-## Compatible Skills & Templates
-- **Backend Skill:** `.agents/skills/build-endpoint/SKILL.md` (`build-endpoint`)
-- **Frontend Skill:** `.agents/skills/react-feature/SKILL.md` (`react-feature`)
-- **Reference:** Approved spec in `docs/specs/` and `AGENTS.md` conventions.
+## Compatible Skills, Rules & Templates
+- **Scoped Rules:** Read `apps/api/AGENTS.md` before editing `apps/api/` and `apps/web/AGENTS.md` before editing `apps/web/`.
+- **Backend Skills:** `.agents/skills/build-endpoint/SKILL.md` (`build-endpoint`), `.agents/skills/prisma-migration/SKILL.md` (`prisma-migration`).
+- **Frontend Skill:** `.agents/skills/react-feature/SKILL.md` (`react-feature`).
+- **Git / PR Skill:** `.agents/skills/github-pr-workflow/SKILL.md` (`github-pr-workflow`).
+- **Hand-off Template:** `docs/templates/HANDOFF_TEMPLATE.md`.
 
 ## Workflow
 1. **Verify Gate & Branch/Board Setup:**
-   - Confirm the target spec in `docs/specs/` is `Approved` and map each `AC-*` to the files and tests to be created/modified.
-   - Create and switch to a dedicated feature branch per slice (e.g., `feat/<slug>-backend`, `feat/<slug>-ui`) — **never** implement feature slices directly on `main`.
+   - Confirm the target spec in `docs/specs/` is `Approved` (and check the `BA -> Build` hand-off) to map each `AC-*` to the files and tests to be created/modified.
+   - Create and switch to a dedicated feature branch per slice (e.g., `feat/<slug>-backend`, `feat/<slug>-ui`) — **never** implement feature slices directly on `main` (enforced by `.agents/hooks.json`).
    - Move the linked GitHub Project item status from `Backlog`/`Ready` to **`In progress`** via `gh` CLI (if available).
 2. **Implementation Plan (Ask First):**
    - Propose a concise step-by-step plan (schema/migration → API/Zod → UI/API helper → unit + integration/component tests) and wait for user confirmation before editing files.
 3. **Implement Vertical Slices:**
-   - **Backend (`apps/api`):** Use `build-endpoint` — Zod schemas in `apps/api/src/schemas/`, route handlers with `requireAuth` & ownership checks, consistent `{ error: { code, message } }`, **unit tests** for schemas/helpers **plus** Vitest + Supertest integration tests.
-   - **Frontend (`apps/web`):** Use `react-feature` — API helpers in `src/lib/api.ts` (`credentials: "include"`), focused components with Loading / Empty / Error (+ Retry) states, **unit/component tests** with Vitest + RTL covering happy paths and error states.
-4. **Self-Verification & Review Prep:**
-   - Run `pnpm typecheck`, `pnpm lint`, `pnpm test`, and `pnpm build` (when UI/build changes) and report exact outputs.
-   - Inspect `git diff` to self-review the slice against `AC-*` and `AGENTS.md` conventions.
-   - Update the linked GitHub Project item status to **`In review`**.
-   - With user confirmation, post the Implementation Plan & summary comment on the GitHub Issue, commit/push the feature branch, and open a PR referencing `Closes #<issue>` with:
-     - **Assignees:** Assign the repo owner (`kcvdk3101`).
-     - **Labels:** Apply matching label(s) from the repository's existing default labels only (`gh label list`; never create new labels).
-     - **Projects:** Link the PR to **`DevStash Project`** (Project #8).
+   - **Schema (`apps/api/prisma`):** Use `prisma-migration` for schema changes and SQL safety scans.
+   - **Backend (`apps/api`):** Follow `apps/api/AGENTS.md` and `build-endpoint` — Zod schemas, thin routes/services, `requireAuth` & `req.user!.userId` ownership checks, `AppError`, plus Vitest + Supertest tests.
+   - **Frontend (`apps/web`):** Follow `apps/web/AGENTS.md` and `react-feature` — thin `page.tsx`, `src/lib/api.ts` gateway, hooks/components, Loading/Empty/Error (+ Retry) states, plus Vitest + RTL tests.
+4. **Self-Verification & PR Prep:**
+   - Run `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm build` (when UI/build changes) and capture exact outputs.
+   - Inspect `git diff` against `AC-*` and scoped `AGENTS.md` invariants.
+   - When the user asks to commit, push, or open a PR, follow `github-pr-workflow` (preflight script, `Co-authored-by` trailer, PR template, `Closes #<issue>`, assignee/existing labels/`DevStash Project`, `CI Gate`) and move the Project item status to **`In review`**.
 
 ## Hand-off Gate (Stop & Ask Approval)
 - Do **not** merge to `main` or mark the overall spec `Implemented` on your own.
-- Hand off the merged slice(s), spec link, and test results to **Test Agent** for independent verification.
+- Emit a structured `Build -> Test` hand-off following `docs/templates/HANDOFF_TEMPLATE.md` in chat (and, with user confirmation, post it on the linked GitHub Issue/PR) for independent **Test Agent** verification.
