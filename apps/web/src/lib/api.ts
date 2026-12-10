@@ -82,12 +82,12 @@ export const api = {
       isPinned: boolean;
     }>
   ) =>
-    request<{ snippet: Snippet }>(`/api/snippets/${id}`, {
+    request<{ snippet: Snippet }>(`/api/snippets/${encodeURIComponent(id)}`, {
       method: "PATCH",
       body: JSON.stringify(body),
     }),
   deleteSnippet: (id: string) =>
-    request<void>(`/api/snippets/${id}`, { method: "DELETE" }),
+    request<void>(`/api/snippets/${encodeURIComponent(id)}`, { method: "DELETE" }),
   getPublicSnippet: (shareId: string) =>
-    request<{ snippet: Snippet }>(`/api/public/${shareId}`),
+    request<{ snippet: Snippet }>(`/api/public/${encodeURIComponent(shareId)}`),
 };
