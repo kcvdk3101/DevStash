@@ -1,59 +1,40 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { useParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
 import { PublicShareView } from "@/components/PublicShareView";
-import { api, type Snippet } from "@/lib/api";
+import { api } from "@/lib/api";
+import { snippetKeys } from "@/lib/queryKeys";
 
 export default function PublicSharePage() {
   const params = useParams<{ shareId: string }>();
   const shareId = params?.shareId ?? "";
 
-  const [snippet, setSnippet] = useState<Snippet | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const requestIdRef = useRef(0);
+  const shareQuery = useQuery({
+    queryKey: snippetKeys.public(shareId),
+    queryFn: ({ signal }) => api.getPublicSnippet(shareId, { signal }).then((res) => res.snippet),
+    enabled: Boolean(shareId),
+  });
 
-  const loadSharedSnippet = useCallback(async () => {
-    if (!shareId) {
-      setSnippet(null);
-      setError("Missing share id.");
-      setLoading(false);
-      return;
-    }
-
-    const requestId = ++requestIdRef.current;
-    setLoading(true);
-    setError(null);
-
-    try {
-      const res = await api.getPublicSnippet(shareId);
-      if (requestId !== requestIdRef.current) return;
-      setSnippet(res.snippet);
-    } catch (err) {
-      if (requestId !== requestIdRef.current) return;
-      setSnippet(null);
-      setError(err instanceof Error ? err.message : "Snippet not found");
-    } finally {
-      if (requestId === requestIdRef.current) {
-        setLoading(false);
-      }
-    }
-  }, [shareId]);
-
-  useEffect(() => {
-    void loadSharedSnippet();
-    return () => {
-      requestIdRef.current += 1;
-    };
-  }, [loadSharedSnippet]);
+  const loading = Boolean(shareId) && (shareQuery.isPending || shareQuery.isFetching);
+  const error = !shareId
+    ? "Missing share id."
+    : shareQuery.isError
+      ? shareQuery.error instanceof Error
+        ? shareQuery.error.message
+        : "Snippet not found"
+      : null;
 
   return (
     <PublicShareView
-      snippet={snippet}
+      snippet={shareId ? (shareQuery.data ?? null) : null}
       loading={loading}
       error={error}
-      onRetry={() => void loadSharedSnippet()}
+      onRetry={() => {
+        if (shareId) {
+          void shareQuery.refetch();
+        }
+      }}
     />
   );
 }

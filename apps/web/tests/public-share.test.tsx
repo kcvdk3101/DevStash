@@ -1,7 +1,8 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import PublicSharePage from "@/app/s/[shareId]/page";
 import type { Snippet } from "@/lib/api";
+import { renderWithQueryClient } from "./test-utils";
 
 let activeShareId = "share/with?special";
 
@@ -60,7 +61,7 @@ describe("PublicSharePage (AC-3..AC-7)", () => {
       value: { writeText },
     });
 
-    render(<PublicSharePage />);
+    renderWithQueryClient(<PublicSharePage />);
 
     expect(screen.getByRole("status").textContent).toContain("Loading shared snippet...");
 
@@ -97,7 +98,7 @@ describe("PublicSharePage (AC-3..AC-7)", () => {
       value: { writeText: vi.fn().mockRejectedValue(new Error("Denied")) },
     });
 
-    render(<PublicSharePage />);
+    renderWithQueryClient(<PublicSharePage />);
 
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Copy Code" })).toBeTruthy();
@@ -130,7 +131,7 @@ describe("PublicSharePage (AC-3..AC-7)", () => {
       })
     );
 
-    const { rerender } = render(<PublicSharePage />);
+    const { rerender } = renderWithQueryClient(<PublicSharePage />);
 
     activeShareId = "fresh-share";
     rerender(<PublicSharePage />);
