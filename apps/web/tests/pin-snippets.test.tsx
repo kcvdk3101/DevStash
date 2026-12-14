@@ -1,7 +1,8 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import HomePage from "../src/app/page";
 import type { Snippet } from "../src/lib/api";
+import { renderWithQueryClient } from "./test-utils";
 
 const mockUser = {
   id: "user_1",
@@ -81,7 +82,7 @@ describe("HomePage pin snippets (AC-5, AC-6)", () => {
   it("displays a pin indicator in the sidebar for pinned snippets only (AC-5)", async () => {
     stubDashboardFetch([pinnedSnippet, unpinnedSnippet]);
 
-    render(<HomePage />);
+    renderWithQueryClient(<HomePage />);
 
     await waitFor(() => {
       expect(screen.getAllByText("Pinned Runbook").length).toBeGreaterThan(0);
@@ -98,7 +99,7 @@ describe("HomePage pin snippets (AC-5, AC-6)", () => {
       new Response(JSON.stringify({ snippet: updatedSnippet }), { status: 200 })
     );
 
-    render(<HomePage />);
+    renderWithQueryClient(<HomePage />);
 
     await waitFor(() => {
       expect(screen.getByText("Unpinned Helper")).toBeTruthy();
@@ -138,7 +139,7 @@ describe("HomePage pin snippets (AC-5, AC-6)", () => {
       new Response(JSON.stringify({ snippet: unpinnedResult }), { status: 200 })
     );
 
-    render(<HomePage />);
+    renderWithQueryClient(<HomePage />);
 
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Pinned" })).toBeTruthy();
@@ -165,7 +166,7 @@ describe("HomePage pin snippets (AC-5, AC-6)", () => {
       )
     );
 
-    render(<HomePage />);
+    renderWithQueryClient(<HomePage />);
 
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Pin" })).toBeTruthy();

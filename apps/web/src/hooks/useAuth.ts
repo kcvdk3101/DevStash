@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { notifyManager, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useState } from "react";
 import { api, type User } from "@/lib/api";
+import { authKeys } from "@/lib/queryKeys";
 
 export interface AuthCredentials {
   email: string;
@@ -10,98 +12,89 @@ export interface AuthCredentials {
 }
 
 /**
- * Manage session restoration, login/registration submission, and logout state.
+ * Manage session restoration, login/registration submission, and logout state via TanStack Query.
  */
 export function useAuth() {
-  const [user, setUser] = useState<User | null>(null);
-  const [authChecked, setAuthChecked] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [loggingOut, setLoggingOut] = useState(false);
+  const queryClient = useQueryClient();
   const [authError, setAuthError] = useState<string | null>(null);
-  const submittingRef = useRef(false);
-  const loggingOutRef = useRef(false);
 
-  useEffect(() => {
-    let cancelled = false;
+  const meQuery = useQuery({
+    queryKey: authKeys.me(),
+    queryFn: ({ signal }) => api.me({ signal }).then((res) => res.user),
+    retry: false,
+    staleTime: 30_000,
+  });
 
-    api
-      .me()
-      .then((res) => {
-        if (!cancelled) {
-          setUser(res.user);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setUser(null);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setAuthChecked(true);
-        }
+  const authMutation = useMutation({
+    mutationFn: ({
+      mode,
+      credentials,
+    }: {
+      mode: "login" | "register";
+      credentials: AuthCredentials;
+    }) =>
+      mode === "login"
+        ? api.login({ email: credentials.email, password: credentials.password })
+        : api.register({
+            email: credentials.email,
+            name: credentials.name ?? "",
+            password: credentials.password,
+          }),
+    onSuccess: (res) => {
+      queryClient.setQueryData<User | null>(authKeys.me(), res.user);
+    },
+  });
+
+  const logoutMutation = useMutation({
+    mutationFn: () => api.logout(),
+    onSuccess: async () => {
+      await queryClient.cancelQueries();
+      notifyManager.batch(() => {
+        queryClient.clear();
+        queryClient.setQueryData<User | null>(authKeys.me(), null);
       });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    },
+  });
 
   const authenticate = useCallback(
     async (mode: "login" | "register", credentials: AuthCredentials): Promise<boolean> => {
-      if (submittingRef.current) return false;
+      if (authMutation.isPending) return false;
 
-      submittingRef.current = true;
-      setSubmitting(true);
       setAuthError(null);
       try {
-        const res =
-          mode === "login"
-            ? await api.login({ email: credentials.email, password: credentials.password })
-            : await api.register({
-                email: credentials.email,
-                name: credentials.name ?? "",
-                password: credentials.password,
-              });
-        setUser(res.user);
+        await authMutation.mutateAsync({ mode, credentials });
         return true;
       } catch (err) {
         setAuthError(err instanceof Error ? err.message : "Authentication failed");
         return false;
-      } finally {
-        submittingRef.current = false;
-        setSubmitting(false);
       }
     },
-    []
+    [authMutation]
   );
 
   const logout = useCallback(async () => {
-    if (loggingOutRef.current) return;
+    if (logoutMutation.isPending) return;
 
-    loggingOutRef.current = true;
-    setLoggingOut(true);
     setAuthError(null);
     try {
-      await api.logout();
-      setUser(null);
+      await logoutMutation.mutateAsync();
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : "Failed to sign out");
-    } finally {
-      loggingOutRef.current = false;
-      setLoggingOut(false);
     }
-  }, []);
+  }, [logoutMutation]);
 
   const clearAuthError = useCallback(() => {
     setAuthError(null);
   }, []);
 
+  const user = meQuery.isError ? null : (meQuery.data ?? null);
+  const authChecked = !meQuery.isPending;
+
   return {
     user,
     authChecked,
-    submitting,
-    loggingOut,
+    submitting: authMutation.isPending,
+    loggingOut: logoutMutation.isPending,
     authError,
     authenticate,
     logout,

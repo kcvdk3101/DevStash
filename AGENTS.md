@@ -42,5 +42,6 @@ Before finishing any change, run the relevant checks:
 - `pnpm test`
 
 ## Git & Commit Conventions
+- **GitHub Issue titles:** Always use `[<Feature/Initiative>] <Imperative summary>` (or `[<Feature/Initiative>][<Layer>] <Imperative summary>` when split into Backend/UI/Integration slices, e.g., `[Web Refactor] ...`, `[Pin Snippets][UI] ...`). Never use Conventional Commit prefixes (`feat(...):`, `fix(...):`) in Issue titles; inspect `gh issue list --state all --limit 10` first if unsure.
 - Whenever the user asks the Agent to create a Git commit, always append the `Co-authored-by` trailer (preceded by a blank line) to the commit message:
   `Co-authored-by: Gemini <200291788+gemini-code-assist@users.noreply.github.com>`

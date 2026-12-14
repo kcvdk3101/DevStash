@@ -3,46 +3,45 @@
 Illustrative feature: a snippet list with Loading / Empty / Error+Retry. Names are examples.
 
 ## 1. API helper (`apps/web/src/lib/api.ts`)
-Reuse `request<T>()`; add to the `api` object only:
+Reuse Axios `request<T>()` and forward `signal?: AbortSignal` on `GET` helpers; add to the `api` object only:
 ```ts
-listSnippets: (params?: { q?: string }) => {
+listSnippets: (params?: { q?: string }, options?: RequestOptions) => {
   const sp = new URLSearchParams();
   if (params?.q) sp.set("q", params.q);
   const qs = sp.toString();
-  return request<{ items: Snippet[]; total: number }>(`/api/snippets${qs ? `?${qs}` : ""}`);
+  return request<{ items: Snippet[]; total: number }>({
+    url: `/api/snippets${qs ? `?${qs}` : ""}`,
+    method: "GET",
+    signal: options?.signal,
+  });
 },
 ```
 
-## 2. Hook: state + async logic (`apps/web/src/hooks/useSnippets.ts`)
+## 2. Hook: TanStack Query server state (`apps/web/src/hooks/useSnippets.ts`)
 ```ts
 "use client";
-import { useCallback, useEffect, useState } from "react";
-import { api, type Snippet } from "../lib/api";
-
-type Status = "loading" | "ready" | "error";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "../lib/api";
+import { snippetKeys } from "../lib/queryKeys";
 
 export function useSnippets() {
-  const [items, setItems] = useState<Snippet[]>([]);
-  const [status, setStatus] = useState<Status>("loading");
-  const [error, setError] = useState("");
+  const query = useQuery({
+    queryKey: snippetKeys.list({}),
+    queryFn: ({ signal }) => api.listSnippets(undefined, { signal }),
+  });
 
-  const load = useCallback(async () => {
-    setStatus("loading");
-    try {
-      const res = await api.listSnippets();
-      setItems(res.items);
-      setStatus("ready");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong");
-      setStatus("error");
-    }
-  }, []);
+  const status = query.isPending || query.isFetching
+    ? "loading"
+    : query.isError
+      ? "error"
+      : "ready";
 
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  return { items, status, error, retry: load };
+  return {
+    items: query.data?.items ?? [],
+    status,
+    error: query.error instanceof Error ? query.error.message : "",
+    retry: () => void query.refetch(),
+  };
 }
 ```
 
@@ -105,9 +104,10 @@ export default function Page() {
 
 ## 5. Test (`apps/web/tests/snippet-list.test.tsx`)
 ```tsx
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Page from "../src/app/snippets/page";
+import { renderWithQueryClient } from "./test-utils";
 
 describe("Snippets page", () => {
   afterEach(() => {
@@ -122,7 +122,7 @@ describe("Snippets page", () => {
       .mockResolvedValueOnce(new Response(JSON.stringify({ items: [snippet], total: 1 }), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
 
-    render(<Page />);
+    renderWithQueryClient(<Page />);
     expect(await screen.findByRole("alert")).toHaveTextContent("Boom");
     fireEvent.click(screen.getByText("Retry"));
     expect(await screen.findByText(snippet.title)).toBeInTheDocument();

@@ -25,19 +25,23 @@ describe("same-origin API client and Next.js proxy config", () => {
     delete process.env.NEXT_PUBLIC_API_URL;
     vi.resetModules();
 
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: true,
-      status: 200,
-      json: async () => ({ user: { id: "u1", email: "dev@example.com", name: "Dev", createdAt: "" } }),
-    });
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({ user: { id: "u1", email: "dev@example.com", name: "Dev", createdAt: "" } }),
+        { status: 200 }
+      )
+    );
     vi.stubGlobal("fetch", fetchMock);
 
-    const { api } = await import("../src/lib/api");
+    // tests/setup.ts removes globalThis.Request in jsdom; Axios still carries withCredentials: true
+    // (which produces `credentials: "include"` in browsers where Request is defined).
+    const { api, httpClient } = await import("../src/lib/api");
     await api.me();
 
+    expect(httpClient.defaults.withCredentials).toBe(true);
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/auth/me",
-      expect.objectContaining({ credentials: "include" })
+      expect.objectContaining({ method: "GET" })
     );
   });
 
@@ -45,19 +49,23 @@ describe("same-origin API client and Next.js proxy config", () => {
     process.env.NEXT_PUBLIC_API_URL = "";
     vi.resetModules();
 
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: true,
-      status: 200,
-      json: async () => ({ user: { id: "u1", email: "dev@example.com", name: "Dev", createdAt: "" } }),
-    });
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({ user: { id: "u1", email: "dev@example.com", name: "Dev", createdAt: "" } }),
+        { status: 200 }
+      )
+    );
     vi.stubGlobal("fetch", fetchMock);
 
-    const { api } = await import("../src/lib/api");
+    // tests/setup.ts removes globalThis.Request in jsdom; Axios still carries withCredentials: true
+    // (which produces `credentials: "include"` in browsers where Request is defined).
+    const { api, httpClient } = await import("../src/lib/api");
     await api.me();
 
+    expect(httpClient.defaults.withCredentials).toBe(true);
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/auth/me",
-      expect.objectContaining({ credentials: "include" })
+      expect.objectContaining({ method: "GET" })
     );
   });
 

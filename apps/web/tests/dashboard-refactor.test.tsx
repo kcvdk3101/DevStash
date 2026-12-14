@@ -1,7 +1,8 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import HomePage from "@/app/page";
 import type { Snippet, User } from "@/lib/api";
+import { renderWithQueryClient } from "./test-utils";
 
 const mockUser: User = {
   id: "user_1",
@@ -65,7 +66,7 @@ describe("HomePage refactored flows (AC-1..AC-7)", () => {
       })
     );
 
-    render(<HomePage />);
+    renderWithQueryClient(<HomePage />);
 
     await waitFor(() => {
       expect(screen.getByRole("alert").textContent).toContain("Database unavailable");
@@ -105,7 +106,7 @@ describe("HomePage refactored flows (AC-1..AC-7)", () => {
       })
     );
 
-    render(<HomePage />);
+    renderWithQueryClient(<HomePage />);
 
     await waitFor(() => {
       expect(screen.getByText("No snippets found. Create your first one!")).toBeTruthy();
@@ -182,7 +183,7 @@ describe("HomePage refactored flows (AC-1..AC-7)", () => {
       })
     );
 
-    render(<HomePage />);
+    renderWithQueryClient(<HomePage />);
 
     await waitFor(() => {
       expect(screen.getAllByText("Docker Cleanup").length).toBeGreaterThan(0);
@@ -256,7 +257,7 @@ describe("HomePage refactored flows (AC-1..AC-7)", () => {
       })
     );
 
-    render(<HomePage />);
+    renderWithQueryClient(<HomePage />);
 
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Private" })).toBeTruthy();
@@ -266,7 +267,9 @@ describe("HomePage refactored flows (AC-1..AC-7)", () => {
     fireEvent.click(shareButton);
     expect(shareButton.disabled).toBe(true);
     fireEvent.click(shareButton);
-    expect(patchCalls).toBe(1);
+    await waitFor(() => {
+      expect(patchCalls).toBe(1);
+    });
 
     shareDeferred.resolve(
       new Response(
@@ -307,7 +310,7 @@ describe("HomePage refactored flows (AC-1..AC-7)", () => {
       })
     );
 
-    render(<HomePage />);
+    renderWithQueryClient(<HomePage />);
 
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Sign In" })).toBeTruthy();
@@ -373,7 +376,7 @@ describe("HomePage refactored flows (AC-1..AC-7)", () => {
       })
     );
 
-    render(<HomePage />);
+    renderWithQueryClient(<HomePage />);
 
     await waitFor(() => {
       expect(screen.getAllByText("Docker Cleanup").length).toBeGreaterThan(0);
@@ -447,7 +450,7 @@ describe("HomePage refactored flows (AC-1..AC-7)", () => {
       value: undefined,
     });
 
-    render(<HomePage />);
+    renderWithQueryClient(<HomePage />);
 
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Pin" })).toBeTruthy();

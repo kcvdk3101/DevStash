@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, type Snippet } from "@/lib/api";
+import { snippetKeys, type SnippetListFilters } from "@/lib/queryKeys";
 import { extractUniqueTags, sortSnippets } from "@/lib/snippets";
 
 const SEARCH_DEBOUNCE_MS = 250;
@@ -14,33 +16,36 @@ export interface CreateSnippetPayload {
   tags?: string[];
 }
 
+interface SnippetListResponse {
+  items: Snippet[];
+  total: number;
+}
+
+function replaceSnippetInCache(
+  prev: SnippetListResponse | undefined,
+  updated: Snippet,
+  resort: boolean
+): SnippetListResponse | undefined {
+  if (!prev) return prev;
+  const nextItems = prev.items.map((s) => (s.id === updated.id ? updated : s));
+  return {
+    ...prev,
+    items: resort ? sortSnippets(nextItems) : nextItems,
+  };
+}
+
 /**
- * Manage dashboard snippet queries (with debounced search + stale-response cancellation)
- * and pending-guarded CRUD/pin/share mutations.
+ * Manage dashboard snippet queries (with debounced search + AbortSignal cancellation)
+ * and TanStack Query CRUD/pin/share mutations.
  */
 export function useSnippets(enabled: boolean) {
-  const [snippets, setSnippets] = useState<Snippet[]>([]);
+  const queryClient = useQueryClient();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [langFilter, setLangFilter] = useState("");
   const [tagFilter, setTagFilter] = useState("");
-
-  const [loading, setLoading] = useState(false);
-  const [listError, setListError] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
-  const [pinningId, setPinningId] = useState<string | null>(null);
-  const [sharingId, setSharingId] = useState<string | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-
-  const requestIdRef = useRef(0);
-  const enabledRef = useRef(enabled);
-  enabledRef.current = enabled;
-  const creatingRef = useRef(false);
-  const pinningRef = useRef(false);
-  const sharingRef = useRef(false);
-  const deletingRef = useRef(false);
 
   useEffect(() => {
     if (query === debouncedQuery) return;
@@ -50,53 +55,43 @@ export function useSnippets(enabled: boolean) {
     return () => clearTimeout(timer);
   }, [query, debouncedQuery]);
 
-  const loadSnippets = useCallback(async () => {
-    if (!enabled || !enabledRef.current) {
-      requestIdRef.current += 1;
-      setSnippets([]);
+  useEffect(() => {
+    if (!enabled) {
       setSelectedId(null);
       setQuery("");
       setDebouncedQuery("");
       setLangFilter("");
       setTagFilter("");
-      setListError(null);
       setActionError(null);
-      setLoading(false);
-      return;
     }
+  }, [enabled]);
 
-    const requestId = ++requestIdRef.current;
-    setLoading(true);
-    setListError(null);
+  const filters = useMemo<SnippetListFilters>(
+    () => ({
+      q: debouncedQuery || undefined,
+      lang: langFilter || undefined,
+      tag: tagFilter || undefined,
+    }),
+    [debouncedQuery, langFilter, tagFilter]
+  );
 
-    try {
-      const res = await api.listSnippets({
-        q: debouncedQuery || undefined,
-        lang: langFilter || undefined,
-        tag: tagFilter || undefined,
-      });
-      if (requestId !== requestIdRef.current || !enabledRef.current) return;
+  const snippetsQuery = useQuery({
+    queryKey: snippetKeys.list(filters),
+    queryFn: ({ signal }) => api.listSnippets(filters, { signal }),
+    enabled,
+  });
 
-      setSnippets(res.items);
-      setSelectedId((prev) =>
-        prev && res.items.some((s) => s.id === prev) ? prev : (res.items[0]?.id ?? null)
-      );
-    } catch (err) {
-      if (requestId !== requestIdRef.current || !enabledRef.current) return;
-      setListError(err instanceof Error ? err.message : "Failed to load snippets");
-    } finally {
-      if (requestId === requestIdRef.current) {
-        setLoading(false);
-      }
-    }
-  }, [enabled, debouncedQuery, langFilter, tagFilter]);
+  const snippets = useMemo(
+    () => (enabled ? (snippetsQuery.data?.items ?? []) : []),
+    [enabled, snippetsQuery.data]
+  );
 
   useEffect(() => {
-    void loadSnippets();
-    return () => {
-      requestIdRef.current += 1;
-    };
-  }, [loadSnippets]);
+    if (!enabled) return;
+    setSelectedId((prev) =>
+      prev && snippets.some((s) => s.id === prev) ? prev : (snippets[0]?.id ?? null)
+    );
+  }, [enabled, snippets]);
 
   const allTags = useMemo(() => extractUniqueTags(snippets), [snippets]);
   const selected = useMemo(
@@ -117,95 +112,115 @@ export function useSnippets(enabled: boolean) {
     setActionError(null);
   }, []);
 
-  const createSnippet = useCallback(
-    async (payload: CreateSnippetPayload): Promise<Snippet | null> => {
-      if (creatingRef.current) return null;
+  const createMutation = useMutation({
+    mutationFn: (payload: CreateSnippetPayload) => api.createSnippet(payload),
+    onSuccess: async ({ snippet }) => {
+      await queryClient.invalidateQueries({ queryKey: snippetKeys.lists() });
+      setSelectedId(snippet.id);
+    },
+  });
 
-      creatingRef.current = true;
-      setCreating(true);
-      setActionError(null);
-      try {
-        const { snippet } = await api.createSnippet(payload);
-        if (!enabledRef.current) return snippet;
-        await loadSnippets();
-        if (enabledRef.current) {
-          setSelectedId(snippet.id);
-        }
-        return snippet;
-      } finally {
-        creatingRef.current = false;
-        setCreating(false);
+  const pinMutation = useMutation({
+    mutationFn: (snippet: Snippet) =>
+      api.updateSnippet(snippet.id, { isPinned: !snippet.isPinned }),
+    onSuccess: ({ snippet: updated }) => {
+      queryClient.setQueriesData<SnippetListResponse>(
+        { queryKey: snippetKeys.lists() },
+        (prev) => replaceSnippetInCache(prev, updated, true)
+      );
+      void queryClient.invalidateQueries({ queryKey: snippetKeys.detail(updated.id) });
+    },
+  });
+
+  const shareMutation = useMutation({
+    mutationFn: (snippet: Snippet) =>
+      api.updateSnippet(snippet.id, { isPublic: !snippet.isPublic }),
+    onSuccess: ({ snippet: updated }, originalSnippet) => {
+      queryClient.setQueriesData<SnippetListResponse>(
+        { queryKey: snippetKeys.lists() },
+        (prev) => replaceSnippetInCache(prev, updated, false)
+      );
+      void queryClient.invalidateQueries({ queryKey: snippetKeys.detail(updated.id) });
+      const shareId = updated.shareId ?? originalSnippet.shareId;
+      if (shareId) {
+        void queryClient.invalidateQueries({ queryKey: snippetKeys.public(shareId) });
       }
     },
-    [loadSnippets]
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => api.deleteSnippet(id),
+    onSuccess: async (_data, id) => {
+      queryClient.removeQueries({ queryKey: snippetKeys.detail(id) });
+      await queryClient.invalidateQueries({ queryKey: snippetKeys.lists() });
+    },
+  });
+
+  const createSnippet = useCallback(
+    async (payload: CreateSnippetPayload): Promise<Snippet | null> => {
+      if (createMutation.isPending) return null;
+
+      setActionError(null);
+      const { snippet } = await createMutation.mutateAsync(payload);
+      return snippet;
+    },
+    [createMutation]
   );
 
-  const togglePin = useCallback(async (snippet: Snippet) => {
-    if (pinningRef.current) return;
+  const togglePin = useCallback(
+    async (snippet: Snippet) => {
+      if (pinMutation.isPending) return;
 
-    pinningRef.current = true;
-    setActionError(null);
-    setPinningId(snippet.id);
-    try {
-      const { snippet: updated } = await api.updateSnippet(snippet.id, {
-        isPinned: !snippet.isPinned,
-      });
-      if (!enabledRef.current) return;
-      setSnippets((prev) => sortSnippets(prev.map((s) => (s.id === updated.id ? updated : s))));
-    } catch (err) {
-      if (enabledRef.current) {
+      setActionError(null);
+      try {
+        await pinMutation.mutateAsync(snippet);
+      } catch (err) {
         setActionError(err instanceof Error ? err.message : "Failed to update pin status");
       }
-    } finally {
-      pinningRef.current = false;
-      setPinningId(null);
-    }
-  }, []);
+    },
+    [pinMutation]
+  );
 
-  const toggleShare = useCallback(async (snippet: Snippet) => {
-    if (sharingRef.current) return;
+  const toggleShare = useCallback(
+    async (snippet: Snippet) => {
+      if (shareMutation.isPending) return;
 
-    sharingRef.current = true;
-    setActionError(null);
-    setSharingId(snippet.id);
-    try {
-      const { snippet: updated } = await api.updateSnippet(snippet.id, {
-        isPublic: !snippet.isPublic,
-      });
-      if (!enabledRef.current) return;
-      setSnippets((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
-    } catch (err) {
-      if (enabledRef.current) {
+      setActionError(null);
+      try {
+        await shareMutation.mutateAsync(snippet);
+      } catch (err) {
         setActionError(err instanceof Error ? err.message : "Failed to update share visibility");
       }
-    } finally {
-      sharingRef.current = false;
-      setSharingId(null);
-    }
-  }, []);
+    },
+    [shareMutation]
+  );
 
   const deleteSnippet = useCallback(
     async (id: string) => {
-      if (deletingRef.current) return;
+      if (deleteMutation.isPending) return;
 
-      deletingRef.current = true;
       setActionError(null);
-      setDeletingId(id);
       try {
-        await api.deleteSnippet(id);
-        if (!enabledRef.current) return;
-        await loadSnippets();
+        await deleteMutation.mutateAsync(id);
       } catch (err) {
-        if (enabledRef.current) {
-          setActionError(err instanceof Error ? err.message : "Failed to delete snippet");
-        }
-      } finally {
-        deletingRef.current = false;
-        setDeletingId(null);
+        setActionError(err instanceof Error ? err.message : "Failed to delete snippet");
       }
     },
-    [loadSnippets]
+    [deleteMutation]
   );
+
+  const retry = useCallback(() => {
+    if (!enabled) return Promise.resolve();
+    return snippetsQuery.refetch();
+  }, [enabled, snippetsQuery]);
+
+  const loading = enabled && (snippetsQuery.isPending || snippetsQuery.isFetching);
+  const listError =
+    enabled && snippetsQuery.isError
+      ? snippetsQuery.error instanceof Error
+        ? snippetsQuery.error.message
+        : "Failed to load snippets"
+      : null;
 
   return {
     snippets,
@@ -223,12 +238,12 @@ export function useSnippets(enabled: boolean) {
     allTags,
     loading,
     listError,
-    creating,
-    pinningId,
-    sharingId,
-    deletingId,
+    creating: createMutation.isPending,
+    pinningId: pinMutation.isPending ? pinMutation.variables.id : null,
+    sharingId: shareMutation.isPending ? shareMutation.variables.id : null,
+    deletingId: deleteMutation.isPending ? deleteMutation.variables : null,
     actionError,
-    retry: loadSnippets,
+    retry,
     createSnippet,
     togglePin,
     toggleShare,

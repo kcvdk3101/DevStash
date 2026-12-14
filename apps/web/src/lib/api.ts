@@ -1,3 +1,5 @@
+import axios, { type AxiosRequestConfig } from "axios";
+
 export interface User {
   id: string;
   email: string;
@@ -20,47 +22,124 @@ export interface Snippet {
   authorName?: string;
 }
 
+export interface RequestOptions {
+  signal?: AbortSignal;
+}
+
+export class ApiError extends Error {
+  readonly status?: number;
+  readonly code?: string;
+
+  constructor(message: string, options?: { status?: number; code?: string }) {
+    super(message);
+    this.name = "ApiError";
+    this.status = options?.status;
+    this.code = options?.code;
+  }
+}
+
+interface ErrorResponseBody {
+  error?: {
+    code?: unknown;
+    message?: unknown;
+  };
+}
+
+function extractApiErrorDetails(data: unknown): { code?: string; message?: string } {
+  if (typeof data !== "object" || data === null) {
+    return {};
+  }
+  const body = data as ErrorResponseBody;
+  if (typeof body.error !== "object" || body.error === null) {
+    return {};
+  }
+  return {
+    code: typeof body.error.code === "string" ? body.error.code : undefined,
+    message: typeof body.error.message === "string" ? body.error.message : undefined,
+  };
+}
+
 const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/+$/, "");
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`, {
-    ...init,
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-      ...(init?.headers || {}),
-    },
-  });
+export const httpClient = axios.create({
+  baseURL: API_URL,
+  withCredentials: true,
+  timeout: 15_000,
+  adapter: "fetch",
+  headers: {
+    "Content-Type": "application/json",
+  },
+});
 
+httpClient.interceptors.response.use(
+  (response) => response,
+  (error: unknown) => {
+    if (axios.isCancel(error)) {
+      return Promise.reject(error);
+    }
+
+    if (axios.isAxiosError(error)) {
+      const status = error.response?.status;
+      const { code, message } = extractApiErrorDetails(error.response?.data);
+      const resolvedMessage =
+        message || (status ? `Request failed (${status})` : error.message || "Network error");
+      return Promise.reject(new ApiError(resolvedMessage, { status, code }));
+    }
+
+    return Promise.reject(error instanceof Error ? error : new ApiError("Request failed"));
+  }
+);
+
+async function request<T>(config: AxiosRequestConfig): Promise<T> {
+  const res = await httpClient.request<T>(config);
   if (res.status === 204) {
     return undefined as T;
   }
-
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const message = data?.error?.message || `Request failed (${res.status})`;
-    throw new Error(message);
-  }
-  return data as T;
+  return res.data;
 }
 
 export const api = {
-  me: () => request<{ user: User }>("/api/auth/me"),
+  me: (options?: RequestOptions) =>
+    request<{ user: User }>({
+      url: "/api/auth/me",
+      method: "GET",
+      signal: options?.signal,
+    }),
   login: (body: { email: string; password: string }) =>
-    request<{ user: User }>("/api/auth/login", { method: "POST", body: JSON.stringify(body) }),
+    request<{ user: User }>({
+      url: "/api/auth/login",
+      method: "POST",
+      data: body,
+    }),
   register: (body: { email: string; name: string; password: string }) =>
-    request<{ user: User }>("/api/auth/register", { method: "POST", body: JSON.stringify(body) }),
-  logout: () => request<{ ok: boolean }>("/api/auth/logout", { method: "POST" }),
-  listSnippets: (params?: { q?: string; lang?: string; tag?: string }) => {
+    request<{ user: User }>({
+      url: "/api/auth/register",
+      method: "POST",
+      data: body,
+    }),
+  logout: () =>
+    request<{ ok: boolean }>({
+      url: "/api/auth/logout",
+      method: "POST",
+    }),
+  listSnippets: (params?: { q?: string; lang?: string; tag?: string }, options?: RequestOptions) => {
     const sp = new URLSearchParams();
     if (params?.q) sp.set("q", params.q);
     if (params?.lang) sp.set("lang", params.lang);
     if (params?.tag) sp.set("tag", params.tag);
     const qs = sp.toString();
-    return request<{ items: Snippet[]; total: number }>(`/api/snippets${qs ? `?${qs}` : ""}`);
+    return request<{ items: Snippet[]; total: number }>({
+      url: `/api/snippets${qs ? `?${qs}` : ""}`,
+      method: "GET",
+      signal: options?.signal,
+    });
   },
-  getSnippet: (id: string) =>
-    request<{ snippet: Snippet }>(`/api/snippets/${encodeURIComponent(id)}`),
+  getSnippet: (id: string, options?: RequestOptions) =>
+    request<{ snippet: Snippet }>({
+      url: `/api/snippets/${encodeURIComponent(id)}`,
+      method: "GET",
+      signal: options?.signal,
+    }),
   createSnippet: (body: {
     title: string;
     language: string;
@@ -69,7 +148,12 @@ export const api = {
     tags?: string[];
     isPublic?: boolean;
     isPinned?: boolean;
-  }) => request<{ snippet: Snippet }>("/api/snippets", { method: "POST", body: JSON.stringify(body) }),
+  }) =>
+    request<{ snippet: Snippet }>({
+      url: "/api/snippets",
+      method: "POST",
+      data: body,
+    }),
   updateSnippet: (
     id: string,
     body: Partial<{
@@ -82,12 +166,20 @@ export const api = {
       isPinned: boolean;
     }>
   ) =>
-    request<{ snippet: Snippet }>(`/api/snippets/${encodeURIComponent(id)}`, {
+    request<{ snippet: Snippet }>({
+      url: `/api/snippets/${encodeURIComponent(id)}`,
       method: "PATCH",
-      body: JSON.stringify(body),
+      data: body,
     }),
   deleteSnippet: (id: string) =>
-    request<void>(`/api/snippets/${encodeURIComponent(id)}`, { method: "DELETE" }),
-  getPublicSnippet: (shareId: string) =>
-    request<{ snippet: Snippet }>(`/api/public/${encodeURIComponent(shareId)}`),
+    request<void>({
+      url: `/api/snippets/${encodeURIComponent(id)}`,
+      method: "DELETE",
+    }),
+  getPublicSnippet: (shareId: string, options?: RequestOptions) =>
+    request<{ snippet: Snippet }>({
+      url: `/api/public/${encodeURIComponent(shareId)}`,
+      method: "GET",
+      signal: options?.signal,
+    }),
 };

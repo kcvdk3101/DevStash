@@ -1,59 +1,40 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { useParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
 import { SnippetDetailView } from "@/components/SnippetDetailView";
-import { api, type Snippet } from "@/lib/api";
+import { api } from "@/lib/api";
+import { snippetKeys } from "@/lib/queryKeys";
 
 export default function SnippetDetailPage() {
   const params = useParams<{ id: string }>();
   const snippetId = params?.id ?? "";
 
-  const [snippet, setSnippet] = useState<Snippet | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const requestIdRef = useRef(0);
+  const snippetQuery = useQuery({
+    queryKey: snippetKeys.detail(snippetId),
+    queryFn: ({ signal }) => api.getSnippet(snippetId, { signal }).then((res) => res.snippet),
+    enabled: Boolean(snippetId),
+  });
 
-  const loadSnippet = useCallback(async () => {
-    if (!snippetId) {
-      setSnippet(null);
-      setError("Missing snippet id.");
-      setLoading(false);
-      return;
-    }
-
-    const requestId = ++requestIdRef.current;
-    setLoading(true);
-    setError(null);
-
-    try {
-      const res = await api.getSnippet(snippetId);
-      if (requestId !== requestIdRef.current) return;
-      setSnippet(res.snippet);
-    } catch (err) {
-      if (requestId !== requestIdRef.current) return;
-      setSnippet(null);
-      setError(err instanceof Error ? err.message : "Failed to load snippet");
-    } finally {
-      if (requestId === requestIdRef.current) {
-        setLoading(false);
-      }
-    }
-  }, [snippetId]);
-
-  useEffect(() => {
-    void loadSnippet();
-    return () => {
-      requestIdRef.current += 1;
-    };
-  }, [loadSnippet]);
+  const loading = Boolean(snippetId) && (snippetQuery.isPending || snippetQuery.isFetching);
+  const error = !snippetId
+    ? "Missing snippet id."
+    : snippetQuery.isError
+      ? snippetQuery.error instanceof Error
+        ? snippetQuery.error.message
+        : "Failed to load snippet"
+      : null;
 
   return (
     <SnippetDetailView
-      snippet={snippet}
+      snippet={snippetId ? (snippetQuery.data ?? null) : null}
       loading={loading}
       error={error}
-      onRetry={() => void loadSnippet()}
+      onRetry={() => {
+        if (snippetId) {
+          void snippetQuery.refetch();
+        }
+      }}
     />
   );
 }

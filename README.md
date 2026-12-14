@@ -16,7 +16,7 @@ A lightweight full-stack monorepo (`Next.js 15` + `Express` + `Prisma` + `Postgr
 
 ## Tech Stack
 
-- **Frontend:** Next.js 15 (App Router), React, TypeScript, Tailwind CSS
+- **Frontend:** Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS, Axios, TanStack React Query
 - **Backend:** Express, TypeScript, Prisma ORM, Zod, JWT (`HttpOnly` cookies) + bcrypt
 - **Database:** PostgreSQL 16
 - **Testing & CI/CD:** Vitest, React Testing Library, Supertest, GitHub Actions
