@@ -1,8 +1,14 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQueryClient,
+  type InfiniteData,
+} from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { api, type Snippet } from "@/lib/api";
+import { api, type Snippet, type SnippetListResponse } from "@/lib/api";
 import { snippetKeys, type SnippetListFilters } from "@/lib/queryKeys";
 import { extractUniqueTags, sortSnippets } from "@/lib/snippets";
 
@@ -16,26 +22,57 @@ export interface CreateSnippetPayload {
   tags?: string[];
 }
 
-interface SnippetListResponse {
-  items: Snippet[];
-  total: number;
-}
+type InfiniteSnippetList = InfiniteData<SnippetListResponse, string | undefined>;
 
-function replaceSnippetInCache(
-  prev: SnippetListResponse | undefined,
+function replaceSnippetInInfiniteCache(
+  prev: InfiniteSnippetList | undefined,
   updated: Snippet,
   resort: boolean
-): SnippetListResponse | undefined {
+): InfiniteSnippetList | undefined {
   if (!prev) return prev;
-  const nextItems = prev.items.map((s) => (s.id === updated.id ? updated : s));
+
+  const hasTarget = prev.pages.some((page) =>
+    page.items.some((item) => item.id === updated.id)
+  );
+  if (!hasTarget) return prev;
+
+  if (!resort) {
+    return {
+      ...prev,
+      pages: prev.pages.map((page) => ({
+        ...page,
+        items: page.items.map((item) => (item.id === updated.id ? updated : item)),
+      })),
+    };
+  }
+
+  const pageSizes = prev.pages.map((page) => page.items.length);
+  const updatedItems = sortSnippets(
+    prev.pages.flatMap((page) =>
+      page.items.map((item) => (item.id === updated.id ? updated : item))
+    )
+  );
+
+  let offset = 0;
+  const nextPages = prev.pages.map((page, index) => {
+    const size = pageSizes[index];
+    const slice = updatedItems.slice(offset, offset + size);
+    offset += size;
+    return {
+      ...page,
+      items: slice,
+      nextCursor: page.hasMore ? (slice[slice.length - 1]?.id ?? null) : (page.nextCursor ?? null),
+    };
+  });
+
   return {
     ...prev,
-    items: resort ? sortSnippets(nextItems) : nextItems,
+    pages: nextPages,
   };
 }
 
 /**
- * Manage dashboard snippet queries (with debounced search + AbortSignal cancellation)
+ * Manage dashboard snippet infinite queries (debounced search + keepPreviousData + AbortSignal)
  * and TanStack Query CRUD/pin/share mutations.
  */
 export function useSnippets(enabled: boolean) {
@@ -75,16 +112,35 @@ export function useSnippets(enabled: boolean) {
     [debouncedQuery, langFilter, tagFilter]
   );
 
-  const snippetsQuery = useQuery({
+  const snippetsQuery = useInfiniteQuery({
     queryKey: snippetKeys.list(filters),
-    queryFn: ({ signal }) => api.listSnippets(filters, { signal }),
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam, signal }) =>
+      api.listSnippets(pageParam ? { ...filters, cursor: pageParam } : filters, { signal }),
+    getNextPageParam: (lastPage) =>
+      lastPage.hasMore && lastPage.nextCursor ? lastPage.nextCursor : undefined,
+    placeholderData: keepPreviousData,
     enabled,
   });
 
-  const snippets = useMemo(
-    () => (enabled ? (snippetsQuery.data?.items ?? []) : []),
-    [enabled, snippetsQuery.data]
-  );
+  const snippets = useMemo(() => {
+    if (!enabled || !snippetsQuery.data) return [];
+    const seen = new Set<string>();
+    const merged: Snippet[] = [];
+    for (const page of snippetsQuery.data.pages) {
+      for (const item of page.items) {
+        if (!seen.has(item.id)) {
+          seen.add(item.id);
+          merged.push(item);
+        }
+      }
+    }
+    return merged;
+  }, [enabled, snippetsQuery.data]);
+
+  const total = enabled
+    ? (snippetsQuery.data?.pages[snippetsQuery.data.pages.length - 1]?.total ?? snippets.length)
+    : 0;
 
   useEffect(() => {
     if (!enabled) return;
@@ -124,9 +180,9 @@ export function useSnippets(enabled: boolean) {
     mutationFn: (snippet: Snippet) =>
       api.updateSnippet(snippet.id, { isPinned: !snippet.isPinned }),
     onSuccess: ({ snippet: updated }) => {
-      queryClient.setQueriesData<SnippetListResponse>(
+      queryClient.setQueriesData<InfiniteSnippetList>(
         { queryKey: snippetKeys.lists() },
-        (prev) => replaceSnippetInCache(prev, updated, true)
+        (prev) => replaceSnippetInInfiniteCache(prev, updated, true)
       );
       void queryClient.invalidateQueries({ queryKey: snippetKeys.detail(updated.id) });
     },
@@ -136,9 +192,9 @@ export function useSnippets(enabled: boolean) {
     mutationFn: (snippet: Snippet) =>
       api.updateSnippet(snippet.id, { isPublic: !snippet.isPublic }),
     onSuccess: ({ snippet: updated }, originalSnippet) => {
-      queryClient.setQueriesData<SnippetListResponse>(
+      queryClient.setQueriesData<InfiniteSnippetList>(
         { queryKey: snippetKeys.lists() },
-        (prev) => replaceSnippetInCache(prev, updated, false)
+        (prev) => replaceSnippetInInfiniteCache(prev, updated, false)
       );
       void queryClient.invalidateQueries({ queryKey: snippetKeys.detail(updated.id) });
       const shareId = updated.shareId ?? originalSnippet.shareId;
@@ -214,16 +270,42 @@ export function useSnippets(enabled: boolean) {
     return snippetsQuery.refetch();
   }, [enabled, snippetsQuery]);
 
-  const loading = enabled && (snippetsQuery.isPending || snippetsQuery.isFetching);
+  const loadMore = useCallback(() => {
+    if (
+      !enabled ||
+      snippetsQuery.isPlaceholderData ||
+      !snippetsQuery.hasNextPage ||
+      snippetsQuery.isFetchingNextPage
+    ) {
+      return Promise.resolve();
+    }
+    return snippetsQuery.fetchNextPage();
+  }, [enabled, snippetsQuery]);
+
+  const loading =
+    enabled &&
+    (snippetsQuery.isPending ||
+      (snippetsQuery.isFetching &&
+        !snippetsQuery.isPlaceholderData &&
+        !snippetsQuery.isFetchingNextPage));
+  const isFiltering =
+    enabled && snippetsQuery.isPlaceholderData && snippetsQuery.isFetching;
   const listError =
-    enabled && snippetsQuery.isError
+    enabled && snippetsQuery.isError && !snippetsQuery.isFetchNextPageError
       ? snippetsQuery.error instanceof Error
         ? snippetsQuery.error.message
         : "Failed to load snippets"
       : null;
+  const loadMoreError =
+    enabled && snippetsQuery.isFetchNextPageError
+      ? snippetsQuery.error instanceof Error
+        ? snippetsQuery.error.message
+        : "Failed to load more snippets"
+      : null;
 
   return {
     snippets,
+    total,
     selected,
     selectedId,
     selectSnippet,
@@ -237,13 +319,18 @@ export function useSnippets(enabled: boolean) {
     clearFilters,
     allTags,
     loading,
+    isFiltering,
     listError,
+    hasMore: enabled && !snippetsQuery.isPlaceholderData && Boolean(snippetsQuery.hasNextPage),
+    loadingMore: enabled && snippetsQuery.isFetchingNextPage,
+    loadMoreError,
     creating: createMutation.isPending,
     pinningId: pinMutation.isPending ? pinMutation.variables.id : null,
     sharingId: shareMutation.isPending ? shareMutation.variables.id : null,
     deletingId: deleteMutation.isPending ? deleteMutation.variables : null,
     actionError,
     retry,
+    loadMore,
     createSnippet,
     togglePin,
     toggleShare,

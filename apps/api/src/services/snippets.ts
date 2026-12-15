@@ -31,6 +31,8 @@ export interface SnippetListResult {
   total: number;
   page: number;
   limit: number;
+  nextCursor: string | null;
+  hasMore: boolean;
 }
 
 function normalizeTags(tags: string[]): string[] {
@@ -107,29 +109,90 @@ function buildListWhere(userId: string, query: ListSnippetsQuery): Prisma.Snippe
   return where;
 }
 
+function paginateRows(
+  rows: Snippet[],
+  limit: number
+): {
+  items: SerializedSnippet[];
+  nextCursor: string | null;
+  hasMore: boolean;
+} {
+  const hasMore = rows.length > limit;
+  const pageRows = hasMore ? rows.slice(0, limit) : rows;
+  const nextCursor = hasMore && pageRows.length > 0 ? pageRows[pageRows.length - 1].id : null;
+
+  return {
+    items: pageRows.map(serializeSnippet),
+    nextCursor,
+    hasMore,
+  };
+}
+
 /**
  * Query a paginated, pinned-first page of snippets directly in PostgreSQL.
+ * Supports deterministic cursor pagination (`cursor`) alongside offset (`page`) fallback.
  */
 export async function listSnippets(
   userId: string,
   query: ListSnippetsQuery
 ): Promise<SnippetListResult> {
   const where = buildListWhere(userId, query);
+  const orderBy: Prisma.SnippetOrderByWithRelationInput[] = [
+    { isPinned: "desc" },
+    { updatedAt: "desc" },
+    { id: "desc" },
+  ];
+
+  if (query.cursor) {
+    const [cursorRow, rows, total] = await prisma.$transaction([
+      prisma.snippet.findFirst({
+        where: { AND: [where, { id: query.cursor }] },
+        select: { id: true },
+      }),
+      prisma.snippet.findMany({
+        where,
+        orderBy,
+        cursor: { id: query.cursor },
+        skip: 1,
+        take: query.limit + 1,
+      }),
+      prisma.snippet.count({ where }),
+    ]);
+
+    if (!cursorRow) {
+      return {
+        items: [],
+        total,
+        page: query.page,
+        limit: query.limit,
+        nextCursor: null,
+        hasMore: false,
+      };
+    }
+
+    return {
+      ...paginateRows(rows, query.limit),
+      total,
+      page: query.page,
+      limit: query.limit,
+    };
+  }
+
   const skip = (query.page - 1) * query.limit;
 
   // Execute data page and total count in one transaction so pagination metadata matches the snapshot.
   const [rows, total] = await prisma.$transaction([
     prisma.snippet.findMany({
       where,
-      orderBy: [{ isPinned: "desc" }, { updatedAt: "desc" }],
+      orderBy,
       skip,
-      take: query.limit,
+      take: query.limit + 1,
     }),
     prisma.snippet.count({ where }),
   ]);
 
   return {
-    items: rows.map(serializeSnippet),
+    ...paginateRows(rows, query.limit),
     total,
     page: query.page,
     limit: query.limit,

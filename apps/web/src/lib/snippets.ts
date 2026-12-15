@@ -12,7 +12,8 @@ export function sortSnippets(snippets: readonly Snippet[]): Snippet[] {
     if (a.isPinned !== b.isPinned) {
       return a.isPinned ? -1 : 1;
     }
-    return b.updatedAt.localeCompare(a.updatedAt);
+    const updatedCmp = b.updatedAt.localeCompare(a.updatedAt);
+    return updatedCmp !== 0 ? updatedCmp : b.id.localeCompare(a.id);
   });
 }
 
