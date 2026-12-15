@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   createSnippetSchema,
+  listQuerySchema,
   shareIdParamsSchema,
   snippetIdParamsSchema,
   updateSnippetSchema,
@@ -147,6 +148,23 @@ describe("Snippet Zod schemas", () => {
       expect(shareIdParamsSchema.safeParse({ shareId: "bad$share!" }).success).toBe(false);
       expect(shareIdParamsSchema.safeParse({ shareId: "   " }).success).toBe(false);
       expect(shareIdParamsSchema.safeParse({ shareId: "a".repeat(65) }).success).toBe(false);
+    });
+  });
+
+  describe("listQuerySchema", () => {
+    it("applies default page and limit and trims valid cursor", () => {
+      expect(listQuerySchema.parse({})).toEqual({ page: 1, limit: 20 });
+      expect(listQuerySchema.parse({ cursor: " snip_123-abc ", limit: "10" })).toEqual({
+        cursor: "snip_123-abc",
+        page: 1,
+        limit: 10,
+      });
+    });
+
+    it("rejects malformed, blank, or oversized cursors", () => {
+      expect(listQuerySchema.safeParse({ cursor: "bad$cursor!" }).success).toBe(false);
+      expect(listQuerySchema.safeParse({ cursor: "   " }).success).toBe(false);
+      expect(listQuerySchema.safeParse({ cursor: "a".repeat(65) }).success).toBe(false);
     });
   });
 });

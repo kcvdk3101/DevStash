@@ -22,6 +22,7 @@ export default function HomePage() {
   } = useAuth();
   const {
     snippets,
+    total,
     selected,
     selectedId,
     selectSnippet,
@@ -35,13 +36,18 @@ export default function HomePage() {
     clearFilters,
     allTags,
     loading,
+    isFiltering,
     listError,
+    hasMore,
+    loadingMore,
+    loadMoreError,
     creating,
     pinningId,
     sharingId,
     deletingId,
     actionError,
     retry,
+    loadMore,
     createSnippet,
     togglePin,
     toggleShare,
@@ -85,14 +91,20 @@ export default function HomePage() {
 
       <SnippetList
         snippets={snippets}
+        total={total}
         selectedId={selectedId}
         query={query}
         loading={loading}
+        isFiltering={isFiltering}
         error={listError}
         hasActiveFilters={hasActiveFilters}
+        hasMore={hasMore}
+        loadingMore={loadingMore}
+        loadMoreError={loadMoreError}
         onQueryChange={setQuery}
         onSelect={selectSnippet}
         onRetry={() => void retry()}
+        onLoadMore={() => void loadMore()}
         onClearFilters={clearFilters}
         onNewSnippet={() => setModalOpen(true)}
       />

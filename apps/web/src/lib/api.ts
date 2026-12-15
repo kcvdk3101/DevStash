@@ -26,6 +26,15 @@ export interface RequestOptions {
   signal?: AbortSignal;
 }
 
+export interface SnippetListResponse {
+  items: Snippet[];
+  total: number;
+  page?: number;
+  limit?: number;
+  nextCursor?: string | null;
+  hasMore?: boolean;
+}
+
 export class ApiError extends Error {
   readonly status?: number;
   readonly code?: string;
@@ -122,13 +131,18 @@ export const api = {
       url: "/api/auth/logout",
       method: "POST",
     }),
-  listSnippets: (params?: { q?: string; lang?: string; tag?: string }, options?: RequestOptions) => {
+  listSnippets: (
+    params?: { q?: string; lang?: string; tag?: string; cursor?: string; limit?: number },
+    options?: RequestOptions
+  ) => {
     const sp = new URLSearchParams();
     if (params?.q) sp.set("q", params.q);
     if (params?.lang) sp.set("lang", params.lang);
     if (params?.tag) sp.set("tag", params.tag);
+    if (params?.cursor) sp.set("cursor", params.cursor);
+    if (params?.limit !== undefined) sp.set("limit", String(params.limit));
     const qs = sp.toString();
-    return request<{ items: Snippet[]; total: number }>({
+    return request<SnippetListResponse>({
       url: `/api/snippets${qs ? `?${qs}` : ""}`,
       method: "GET",
       signal: options?.signal,

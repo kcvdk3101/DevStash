@@ -509,4 +509,155 @@ describe("DevStash API", () => {
     expect(hiddenPublic.status).toBe(404);
     expect(hiddenPublic.body.error.code).toBe("NOT_FOUND");
   });
+
+  it("supports deterministic cursor pagination, tie-breaking, offset fallback, and cursor security (AC-1, AC-2)", async () => {
+    const ownerAgent = request.agent(app);
+    const otherAgent = request.agent(app);
+
+    await ownerAgent.post("/api/auth/register").send({
+      email: "cursor-owner@example.com",
+      name: "Cursor Owner",
+      password: "supersecretpassword",
+    });
+    await otherAgent.post("/api/auth/register").send({
+      email: "cursor-other@example.com",
+      name: "Cursor Other",
+      password: "supersecretpassword",
+    });
+
+    const otherSnippetRes = await otherAgent.post("/api/snippets").send({
+      title: "Other User Snippet",
+      language: "ts",
+      content: "export const other = true;",
+    });
+    expect(otherSnippetRes.status).toBe(201);
+    const otherSnippetId = otherSnippetRes.body.snippet.id as string;
+
+    const createdIds: string[] = [];
+    for (let i = 1; i <= 5; i += 1) {
+      const res = await ownerAgent.post("/api/snippets").send({
+        title: `Cursor Snippet ${i}`,
+        language: "ts",
+        content: `export const n = ${i};`,
+        isPinned: i === 2,
+      });
+      expect(res.status).toBe(201);
+      createdIds.push(res.body.snippet.id as string);
+    }
+
+    // Force identical updatedAt on two unpinned snippets so deterministic id DESC tie-breaking is exercised
+    const sharedUpdatedAt = new Date("2026-12-15T00:00:00.000Z");
+    await prisma.snippet.updateMany({
+      where: { id: { in: [createdIds[0], createdIds[2]] } },
+      data: { updatedAt: sharedUpdatedAt },
+    });
+
+    // Page 1 (limit=2): pinned snippet first, hasMore=true
+    const page1 = await ownerAgent.get("/api/snippets?limit=2");
+    expect(page1.status).toBe(200);
+    expect(page1.body).toMatchObject({
+      total: 5,
+      page: 1,
+      limit: 2,
+      hasMore: true,
+    });
+    expect(page1.body.items).toHaveLength(2);
+    expect(page1.body.items[0].id).toBe(createdIds[1]);
+    expect(page1.body.nextCursor).toBe(page1.body.items[1].id);
+
+    // Page 2 via cursor
+    const page2 = await ownerAgent.get(`/api/snippets?cursor=${page1.body.nextCursor}&limit=2`);
+    expect(page2.status).toBe(200);
+    expect(page2.body).toMatchObject({ total: 5, hasMore: true });
+    expect(page2.body.items).toHaveLength(2);
+    expect(page2.body.nextCursor).toBe(page2.body.items[1].id);
+
+    // Page 3 via cursor (final page)
+    const page3 = await ownerAgent.get(`/api/snippets?cursor=${page2.body.nextCursor}&limit=2`);
+    expect(page3.status).toBe(200);
+    expect(page3.body).toMatchObject({
+      total: 5,
+      hasMore: false,
+      nextCursor: null,
+    });
+    expect(page3.body.items).toHaveLength(1);
+
+    const traversedIds = [
+      ...page1.body.items.map((item: { id: string }) => item.id),
+      ...page2.body.items.map((item: { id: string }) => item.id),
+      ...page3.body.items.map((item: { id: string }) => item.id),
+    ];
+    expect(traversedIds).toHaveLength(5);
+    expect(new Set(traversedIds)).toEqual(new Set(createdIds));
+
+    // Verify tie-breaking: among identical updatedAt rows, higher ID comes first
+    const tieIndexFirst = traversedIds.indexOf(createdIds[0]);
+    const tieIndexSecond = traversedIds.indexOf(createdIds[2]);
+    const expectedFirstTieId = createdIds[0] > createdIds[2] ? createdIds[0] : createdIds[2];
+    const firstTieAt = Math.min(tieIndexFirst, tieIndexSecond);
+    expect(traversedIds[firstTieAt]).toBe(expectedFirstTieId);
+
+    // Offset mode (page=1&limit=2 without cursor) preserves compatibility and includes cursor metadata
+    const offsetRes = await ownerAgent.get("/api/snippets?page=1&limit=2");
+    expect(offsetRes.status).toBe(200);
+    expect(offsetRes.body.items.map((item: { id: string }) => item.id)).toEqual(
+      page1.body.items.map((item: { id: string }) => item.id)
+    );
+    expect(offsetRes.body.hasMore).toBe(true);
+    expect(offsetRes.body.nextCursor).toBe(page1.body.nextCursor);
+
+    // Unknown or deleted cursor returns empty page cleanly
+    const unknownCursorRes = await ownerAgent.get("/api/snippets?cursor=missing_cursor_999&limit=2");
+    expect(unknownCursorRes.status).toBe(200);
+    expect(unknownCursorRes.body).toMatchObject({
+      items: [],
+      total: 5,
+      hasMore: false,
+      nextCursor: null,
+    });
+
+    // Cross-user cursor ID must not leak existence or rows
+    const otherCursorRes = await ownerAgent.get(`/api/snippets?cursor=${otherSnippetId}&limit=2`);
+    expect(otherCursorRes.status).toBe(200);
+    expect(otherCursorRes.body).toMatchObject({
+      items: [],
+      total: 5,
+      hasMore: false,
+      nextCursor: null,
+    });
+
+    // Filtered cursor pagination + cursor precedence over page=2
+    const filteredPage1 = await ownerAgent.get("/api/snippets?lang=ts&limit=2");
+    expect(filteredPage1.status).toBe(200);
+    expect(filteredPage1.body).toMatchObject({ total: 5, hasMore: true });
+
+    const filteredPage2 = await ownerAgent.get(
+      `/api/snippets?lang=ts&cursor=${filteredPage1.body.nextCursor}&page=2&limit=2`
+    );
+    expect(filteredPage2.status).toBe(200);
+    expect(filteredPage2.body.items.map((item: { id: string }) => item.id)).toEqual(
+      page2.body.items.map((item: { id: string }) => item.id)
+    );
+
+    // Owner cursor outside the active filter returns empty page without skipping matching rows
+    const mismatchedFilterCursorRes = await ownerAgent.get(
+      `/api/snippets?lang=python&cursor=${createdIds[0]}&limit=2`
+    );
+    expect(mismatchedFilterCursorRes.status).toBe(200);
+    expect(mismatchedFilterCursorRes.body).toMatchObject({
+      items: [],
+      total: 0,
+      hasMore: false,
+      nextCursor: null,
+    });
+
+    // Malformed cursor -> 400 VALIDATION_ERROR; unauthenticated -> 401 UNAUTHORIZED
+    const badCursorRes = await ownerAgent.get("/api/snippets?cursor=bad$cursor!");
+    expect(badCursorRes.status).toBe(400);
+    expect(badCursorRes.body.error.code).toBe("VALIDATION_ERROR");
+
+    const unauthCursorRes = await request(app).get(`/api/snippets?cursor=${page1.body.nextCursor}`);
+    expect(unauthCursorRes.status).toBe(401);
+    expect(unauthCursorRes.body.error.code).toBe("UNAUTHORIZED");
+  });
 });

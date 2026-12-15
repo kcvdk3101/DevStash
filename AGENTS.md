@@ -33,6 +33,7 @@ For any non-trivial feature or enhancement, follow this 3-role pipeline with exp
 | **Test Agent** | Independently verify every AC against the implementation, run code/security review and local smoke checks, and produce a QA sign-off report before PR/merge. | `.agents/test.md` |
 
 - **Phase Gates:** `BA (Spec Approved)` → `Build (Plan Approved + Code & Tests Pass)` → `Test (QA & Security Sign-off)` → `PR`.
+- **Acceptance Criteria format (Gherkin):** Always write numbered Acceptance Criteria (`AC-1`, `AC-2`, ...) in both Specs and GitHub Issues using **Gherkin** syntax (`Given` / `When` / `Then`, with `And` as needed) so every criterion is unambiguous and directly testable.
 - When acting as a specific role, read its Definition File and only load the skills listed for that role.
 
 ## Verification

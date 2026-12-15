@@ -23,6 +23,13 @@ export const listQuerySchema = z.object({
   q: z.string().optional(),
   lang: z.string().optional(),
   tag: z.string().optional(),
+  cursor: z
+    .string()
+    .trim()
+    .min(1)
+    .max(64)
+    .regex(/^[a-zA-Z0-9_-]+$/, "Invalid cursor")
+    .optional(),
   page: z.coerce.number().int().min(1).optional().default(1),
   limit: z.coerce.number().int().min(1).max(50).optional().default(20),
 });
