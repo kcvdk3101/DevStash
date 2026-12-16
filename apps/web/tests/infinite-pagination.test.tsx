@@ -306,6 +306,7 @@ describe("Infinite pagination, smooth live search & IntersectionObserver (AC-3..
     class MockIntersectionObserver implements IntersectionObserver {
       readonly root = null;
       readonly rootMargin = "";
+      readonly scrollMargin = "";
       readonly thresholds: readonly number[] = [];
 
       constructor(cb: IntersectionObserverCallback) {
