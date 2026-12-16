@@ -18,7 +18,7 @@ const app = createApp();
 
 describe("DevStash API", () => {
   beforeAll(() => {
-    execSync("pnpm exec prisma db push --force-reset --skip-generate", {
+    execSync("pnpm exec prisma db push --force-reset", {
       env: { ...process.env, DATABASE_URL: testDatabaseUrl },
       stdio: "inherit",
     });
