@@ -2,6 +2,12 @@
 
 import { Check, Code2, Copy } from "lucide-react";
 import Link from "next/link";
+import {
+  CARD_SURFACE_CLASS,
+  ERROR_ALERT_CLASS,
+  EYEBROW_MONO_CLASS,
+  pillButtonClass,
+} from "@/components/ui/primitives";
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import type { Snippet } from "@/lib/api";
 
@@ -20,8 +26,8 @@ export function PublicShareView({ snippet, loading, error, onRetry }: PublicShar
 
   if (loading) {
     return (
-      <main className="flex min-h-screen items-center justify-center p-6 text-sm text-zinc-400">
-        <div role="status" aria-live="polite">
+      <main className="flex min-h-screen items-center justify-center bg-canvas p-6">
+        <div role="status" aria-live="polite" className={EYEBROW_MONO_CLASS}>
           Loading shared snippet...
         </div>
       </main>
@@ -30,23 +36,20 @@ export function PublicShareView({ snippet, loading, error, onRetry }: PublicShar
 
   if (error || !snippet) {
     return (
-      <main className="flex min-h-screen items-center justify-center p-6">
-        <div
-          role="alert"
-          className="w-full max-w-md rounded-xl border border-rose-500/40 bg-rose-950/30 p-6 text-rose-200"
-        >
+      <main className="flex min-h-screen items-center justify-center bg-canvas p-6">
+        <div role="alert" className={`w-full max-w-md p-6 ${ERROR_ALERT_CLASS}`}>
           <p className="text-sm text-rose-300">{error ?? "Snippet not found"}</p>
           <div className="mt-4 flex items-center gap-3">
             <button
               type="button"
               onClick={onRetry}
-              className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-rose-500"
+              className={pillButtonClass("dangerOutline", "min-h-11 md:min-h-0")}
             >
               Retry
             </button>
             <Link
               href="/"
-              className="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
+              className={pillButtonClass("outlineSm", "inline-flex min-h-11 items-center md:min-h-0")}
             >
               Back to Home
             </Link>
@@ -58,18 +61,21 @@ export function PublicShareView({ snippet, loading, error, onRetry }: PublicShar
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-12">
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-white">{snippet.title}</h1>
-          <p className="mt-1 text-xs text-zinc-400">
+          <h1 className="text-3xl font-normal tracking-[-0.025em] text-ink">{snippet.title}</h1>
+          <p className="mt-2 font-mono text-xs uppercase tracking-[0.08em] text-body-muted">
             Shared by {snippet.authorName || "Developer"} ·{" "}
-            <span className="text-indigo-300">{snippet.language}</span>
+            <span className="text-ink">{snippet.language}</span>
           </p>
         </div>
         <button
           type="button"
           onClick={() => void copy(snippet.content)}
-          className="flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-medium text-white hover:bg-indigo-500"
+          className={pillButtonClass(
+            "primary",
+            "flex min-h-11 items-center gap-1.5 px-4 py-2 text-xs md:min-h-0"
+          )}
         >
           {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
           {copied ? "Copied" : "Copy Code"}
@@ -80,16 +86,18 @@ export function PublicShareView({ snippet, loading, error, onRetry }: PublicShar
           {copyError}
         </p>
       )}
-      <pre className="overflow-x-auto rounded-xl border border-zinc-800 bg-[#0f1117] p-5 font-mono text-sm text-zinc-100">
+      <pre
+        className={`overflow-x-auto p-5 font-mono text-sm leading-relaxed text-ink ${CARD_SURFACE_CLASS}`}
+      >
         <code>{snippet.content}</code>
       </pre>
       {snippet.notes && (
-        <div className="mt-6 rounded-xl border border-zinc-800 bg-[#0f1117] p-4 text-sm text-zinc-300">
+        <div className={`mt-6 p-5 text-sm leading-relaxed text-body ${CARD_SURFACE_CLASS}`}>
           {snippet.notes}
         </div>
       )}
-      <footer className="mt-10 flex items-center justify-center gap-1.5 text-xs text-zinc-500">
-        <Code2 className="h-3.5 w-3.5 text-indigo-400" /> Powered by DevStash
+      <footer className={`mt-10 flex items-center justify-center gap-1.5 ${EYEBROW_MONO_CLASS}`}>
+        <Code2 className="h-3.5 w-3.5 text-ink" /> Powered by DevStash
       </footer>
     </main>
   );

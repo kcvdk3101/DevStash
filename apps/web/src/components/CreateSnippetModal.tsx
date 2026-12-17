@@ -1,6 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import {
+  CARD_SURFACE_CLASS,
+  INPUT_SURFACE_CLASS,
+  pillButtonClass,
+} from "@/components/ui/primitives";
 import type { CreateSnippetPayload } from "@/hooks/useSnippets";
 import type { Snippet } from "@/lib/api";
 import { LANGUAGES, parseTagInput } from "@/lib/snippets";
@@ -85,10 +90,13 @@ export function CreateSnippetModal({ open, saving, onClose, onCreate }: CreateSn
       onClick={(e) => {
         if (e.target === e.currentTarget) handleClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-canvas/80 p-4"
     >
-      <div className="w-full max-w-lg rounded-xl border border-zinc-800 bg-[#0f1117] p-6">
-        <h2 id="create-snippet-title" className="mb-4 text-lg font-semibold text-white">
+      <div className={`w-full max-w-lg p-6 ${CARD_SURFACE_CLASS}`}>
+        <h2
+          id="create-snippet-title"
+          className="mb-4 text-xl font-normal tracking-[-0.02em] text-ink"
+        >
           New Snippet
         </h2>
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3">
@@ -100,7 +108,7 @@ export function CreateSnippetModal({ open, saving, onClose, onCreate }: CreateSn
             onChange={(e) => setTitle(e.target.value)}
             required
             disabled={saving}
-            className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500 disabled:opacity-60"
+            className={`w-full px-3 py-2 ${INPUT_SURFACE_CLASS}`}
           />
           <div className="flex gap-3">
             <select
@@ -108,7 +116,7 @@ export function CreateSnippetModal({ open, saving, onClose, onCreate }: CreateSn
               value={language}
               onChange={(e) => setLanguage(e.target.value)}
               disabled={saving}
-              className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white outline-none disabled:opacity-60"
+              className={`px-3 py-2 ${INPUT_SURFACE_CLASS}`}
             >
               {LANGUAGES.map((lang) => (
                 <option key={lang} value={lang}>
@@ -123,7 +131,7 @@ export function CreateSnippetModal({ open, saving, onClose, onCreate }: CreateSn
               value={tags}
               onChange={(e) => setTags(e.target.value)}
               disabled={saving}
-              className="flex-1 rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500 disabled:opacity-60"
+              className={`flex-1 px-3 py-2 ${INPUT_SURFACE_CLASS}`}
             />
           </div>
           <textarea
@@ -134,7 +142,7 @@ export function CreateSnippetModal({ open, saving, onClose, onCreate }: CreateSn
             onChange={(e) => setContent(e.target.value)}
             required
             disabled={saving}
-            className="w-full rounded-lg border border-zinc-800 bg-zinc-950 p-3 font-mono text-sm text-white outline-none focus:border-indigo-500 disabled:opacity-60"
+            className={`w-full p-3 font-mono ${INPUT_SURFACE_CLASS}`}
           />
           <textarea
             aria-label="Runbook notes"
@@ -143,7 +151,7 @@ export function CreateSnippetModal({ open, saving, onClose, onCreate }: CreateSn
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             disabled={saving}
-            className="w-full rounded-lg border border-zinc-800 bg-zinc-950 p-3 text-sm text-white outline-none focus:border-indigo-500 disabled:opacity-60"
+            className={`w-full p-3 ${INPUT_SURFACE_CLASS}`}
           />
           {formError && (
             <p role="alert" className="text-xs text-rose-400">
@@ -155,14 +163,14 @@ export function CreateSnippetModal({ open, saving, onClose, onCreate }: CreateSn
               type="button"
               disabled={saving}
               onClick={handleClose}
-              className="rounded-lg border border-zinc-700 px-4 py-2 text-sm text-zinc-300 hover:bg-zinc-800 disabled:opacity-60"
+              className={pillButtonClass("outline", "px-4 py-2 text-sm")}
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-60"
+              className={pillButtonClass("primary", "px-4 py-2 text-sm")}
             >
               {saving ? "Saving..." : "Save Snippet"}
             </button>

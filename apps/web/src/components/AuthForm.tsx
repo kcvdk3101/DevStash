@@ -2,6 +2,11 @@
 
 import { Code2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import {
+  CARD_SURFACE_CLASS,
+  INPUT_SURFACE_CLASS,
+  pillButtonClass,
+} from "@/components/ui/primitives";
 import type { AuthCredentials } from "@/hooks/useAuth";
 
 export interface AuthFormProps {
@@ -31,11 +36,11 @@ export function AuthForm({ submitting, error, onSubmit, onClearError }: AuthForm
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-4">
-      <div className="w-full max-w-sm rounded-xl border border-zinc-800 bg-[#0f1117] p-6 shadow-2xl">
+    <main className="flex min-h-screen items-center justify-center bg-canvas p-4">
+      <div className={`w-full max-w-sm p-6 ${CARD_SURFACE_CLASS}`}>
         <div className="mb-6 flex items-center gap-2">
-          <Code2 className="h-6 w-6 text-indigo-400" />
-          <h1 className="text-xl font-semibold text-white">DevStash</h1>
+          <Code2 className="h-5 w-5 text-ink" />
+          <h1 className="text-2xl font-normal tracking-[-0.025em] text-ink">DevStash</h1>
         </div>
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
           {authMode === "register" && (
@@ -47,7 +52,7 @@ export function AuthForm({ submitting, error, onSubmit, onClearError }: AuthForm
               onChange={(e) => setName(e.target.value)}
               required
               disabled={submitting}
-              className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500 disabled:opacity-60"
+              className={`w-full px-3 py-2.5 ${INPUT_SURFACE_CLASS}`}
             />
           )}
           <input
@@ -58,7 +63,7 @@ export function AuthForm({ submitting, error, onSubmit, onClearError }: AuthForm
             onChange={(e) => setEmail(e.target.value)}
             required
             disabled={submitting}
-            className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500 disabled:opacity-60"
+            className={`w-full px-3 py-2.5 ${INPUT_SURFACE_CLASS}`}
           />
           <input
             type="password"
@@ -68,7 +73,7 @@ export function AuthForm({ submitting, error, onSubmit, onClearError }: AuthForm
             onChange={(e) => setPassword(e.target.value)}
             required
             disabled={submitting}
-            className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500 disabled:opacity-60"
+            className={`w-full px-3 py-2.5 ${INPUT_SURFACE_CLASS}`}
           />
           {error && (
             <p role="alert" className="text-xs text-rose-400">
@@ -78,7 +83,7 @@ export function AuthForm({ submitting, error, onSubmit, onClearError }: AuthForm
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-lg bg-indigo-600 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-60"
+            className={pillButtonClass("primary", "min-h-11 w-full px-4 py-2 text-sm md:min-h-0")}
           >
             {submitting
               ? authMode === "login"
@@ -93,7 +98,10 @@ export function AuthForm({ submitting, error, onSubmit, onClearError }: AuthForm
           type="button"
           disabled={submitting}
           onClick={handleToggleMode}
-          className="mt-4 w-full text-center text-xs text-zinc-400 hover:text-zinc-200 disabled:opacity-60"
+          className={pillButtonClass(
+            "outlineMuted",
+            "mt-3 min-h-11 w-full px-3 py-2 text-xs md:min-h-0"
+          )}
         >
           {authMode === "login"
             ? "Need an account? Register"

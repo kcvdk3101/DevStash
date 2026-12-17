@@ -3,6 +3,7 @@
 import { Search } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { PinIcon } from "@/components/icons";
+import { ERROR_ALERT_CLASS, pillButtonClass } from "@/components/ui/primitives";
 import type { Snippet } from "@/lib/api";
 
 export interface SnippetListProps {
@@ -87,21 +88,25 @@ export function SnippetList({
   const resolvedTotal = Math.max(total ?? snippets.length, snippets.length);
 
   return (
-    <section className="flex w-80 flex-col border-r border-zinc-800/80 bg-[#0d1016]">
-      <div className="border-b border-zinc-800/80 p-3">
-        <div className="flex items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5">
-          <Search className="h-4 w-4 text-zinc-500" />
+    <section className="flex w-80 flex-col border-r border-hairline bg-canvas">
+      <div className="border-b border-hairline p-3">
+        <div className="flex items-center gap-2 rounded-lg border border-hairline bg-canvas-soft px-3 py-2 focus-within:border-pill-border">
+          <Search className="h-4 w-4 text-body-muted" />
           <input
             type="text"
             aria-label="Search snippets"
             placeholder="Search snippets..."
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
-            className="w-full bg-transparent text-xs text-white outline-none placeholder:text-zinc-500"
+            className="w-full bg-transparent text-xs text-ink outline-none placeholder:text-body-muted"
           />
         </div>
         {isFiltering && (
-          <p role="status" aria-live="polite" className="mt-1.5 text-[11px] text-zinc-400">
+          <p
+            role="status"
+            aria-live="polite"
+            className="mt-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-body-muted"
+          >
             Updating...
           </p>
         )}
@@ -110,26 +115,25 @@ export function SnippetList({
       <div className="flex-1 space-y-1.5 overflow-y-auto p-2">
         {loading ? (
           <div role="status" aria-live="polite" className="space-y-2 p-3">
-            <div className="h-14 w-full animate-pulse rounded-lg bg-zinc-900" />
-            <div className="h-14 w-full animate-pulse rounded-lg bg-zinc-900" />
-            <p className="text-xs text-zinc-500">Loading snippets...</p>
+            <div className="h-14 w-full animate-pulse rounded-lg border border-hairline bg-canvas-card" />
+            <div className="h-14 w-full animate-pulse rounded-lg border border-hairline bg-canvas-card" />
+            <p className="font-mono text-xs uppercase tracking-[0.08em] text-body-muted">
+              Loading snippets...
+            </p>
           </div>
         ) : error ? (
-          <div
-            role="alert"
-            className="m-2 rounded-lg border border-rose-500/40 bg-rose-950/30 p-3 text-xs text-rose-200"
-          >
+          <div role="alert" className={`m-2 p-3 text-xs ${ERROR_ALERT_CLASS}`}>
             <p>{error}</p>
             <button
               type="button"
               onClick={onRetry}
-              className="mt-2 rounded bg-rose-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-rose-500"
+              className={pillButtonClass("dangerOutline", "mt-2")}
             >
               Retry
             </button>
           </div>
         ) : snippets.length === 0 ? (
-          <div className="p-4 text-xs text-zinc-400">
+          <div className="p-4 text-xs text-body-muted">
             <p>
               {hasActiveFilters
                 ? "No snippets match the current filters."
@@ -140,7 +144,7 @@ export function SnippetList({
                 <button
                   type="button"
                   onClick={onClearFilters}
-                  className="rounded-lg border border-zinc-700 px-2.5 py-1 text-xs text-zinc-200 hover:bg-zinc-800"
+                  className={pillButtonClass("outlineSm")}
                 >
                   Clear filters
                 </button>
@@ -148,7 +152,7 @@ export function SnippetList({
                 <button
                   type="button"
                   onClick={onNewSnippet}
-                  className="rounded-lg bg-indigo-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-indigo-500"
+                  className={pillButtonClass("primary", "px-3 py-1.5 text-xs")}
                 >
                   Create Snippet
                 </button>
@@ -163,28 +167,32 @@ export function SnippetList({
                   key={snippet.id}
                   type="button"
                   onClick={() => onSelect(snippet.id)}
-                  className={`w-full rounded-lg border p-3 text-left transition ${
+                  className={`w-full rounded-lg border p-3 text-left transition-colors ${
                     snippet.id === selectedId
-                      ? "border-indigo-500/60 bg-indigo-500/10"
-                      : "border-zinc-800/60 bg-[#11141c] hover:border-zinc-700"
+                      ? "border-pill-border bg-canvas-card"
+                      : "border-hairline bg-canvas hover:border-canvas-mid hover:bg-canvas-soft"
                   }`}
                 >
                   <div className="mb-1 flex items-center justify-between gap-2">
                     <span className="flex min-w-0 items-center gap-1.5">
                       {snippet.isPinned && (
-                        <span title="Pinned" aria-label="Pinned" className="shrink-0 text-amber-400">
+                        <span
+                          title="Pinned"
+                          aria-label="Pinned"
+                          className="shrink-0 text-accent-sunset"
+                        >
                           <PinIcon className="h-3 w-3" />
                         </span>
                       )}
-                      <span className="truncate text-sm font-medium text-white">{snippet.title}</span>
+                      <span className="truncate text-sm font-normal text-ink">{snippet.title}</span>
                     </span>
-                    <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] text-zinc-300">
+                    <span className="rounded-full border border-hairline bg-canvas-soft px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.06em] text-body">
                       {snippet.language}
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-1">
                     {snippet.tags.map((tag) => (
-                      <span key={tag} className="text-[11px] text-zinc-400">
+                      <span key={tag} className="font-mono text-[11px] text-body-muted">
                         #{tag}
                       </span>
                     ))}
@@ -194,22 +202,19 @@ export function SnippetList({
             </div>
 
             {resolvedTotal > 0 && (
-              <p className="px-1 pt-2 text-[11px] text-zinc-500">
+              <p className="px-1 pt-2 font-mono text-[11px] uppercase tracking-[0.08em] text-body-muted">
                 Showing {snippets.length} of {resolvedTotal}
               </p>
             )}
 
             {loadMoreError ? (
-              <div
-                role="alert"
-                className="mt-2 rounded-lg border border-rose-500/40 bg-rose-950/30 p-2.5 text-xs text-rose-200"
-              >
+              <div role="alert" className={`mt-2 p-2.5 text-xs ${ERROR_ALERT_CLASS}`}>
                 <p>{loadMoreError}</p>
                 {onLoadMore && (
                   <button
                     type="button"
                     onClick={onLoadMore}
-                    className="mt-2 rounded bg-rose-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-rose-500"
+                    className={pillButtonClass("dangerOutline", "mt-2")}
                   >
                     Retry
                   </button>
@@ -221,7 +226,7 @@ export function SnippetList({
                   type="button"
                   disabled={loadingMore}
                   onClick={onLoadMore}
-                  className="w-full rounded-lg border border-zinc-800 bg-zinc-900/80 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:border-zinc-700 hover:bg-zinc-800 disabled:opacity-50"
+                  className={pillButtonClass("outline", "w-full px-3 py-2 text-xs")}
                 >
                   {loadingMore ? "Loading more..." : "Load more"}
                 </button>

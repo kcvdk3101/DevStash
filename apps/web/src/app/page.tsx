@@ -57,7 +57,7 @@ export default function HomePage() {
 
   if (!authChecked) {
     return (
-      <main className="flex min-h-screen items-center justify-center text-sm text-zinc-400">
+      <main className="flex min-h-screen items-center justify-center bg-canvas font-mono text-xs uppercase tracking-[0.1em] text-body-muted">
         Restoring DevStash session...
       </main>
     );
@@ -75,7 +75,7 @@ export default function HomePage() {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[#0b0d12] text-zinc-200">
+    <div className="flex h-screen overflow-hidden bg-canvas text-body">
       <SnippetSidebar
         user={user}
         langFilter={langFilter}
