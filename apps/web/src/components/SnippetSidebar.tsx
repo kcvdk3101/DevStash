@@ -1,8 +1,10 @@
 "use client";
 
 import { Code2, LogOut, Plus } from "lucide-react";
+import { EYEBROW_MONO_CLASS, pillButtonClass } from "@/components/ui/primitives";
 import type { User } from "@/lib/api";
 import { LANGUAGES } from "@/lib/snippets";
+import { getTechColor } from "@/lib/techColors";
 
 export interface SnippetSidebarProps {
   user: User;
@@ -33,68 +35,80 @@ export function SnippetSidebar({
   onLogout,
 }: SnippetSidebarProps) {
   return (
-    <aside className="flex w-56 flex-col border-r border-zinc-800/80 bg-[#0f1117] p-4">
+    <aside className="flex w-56 flex-col border-r border-hairline bg-canvas-rail p-4">
       <div className="mb-5 flex items-center gap-2">
-        <Code2 className="h-5 w-5 text-indigo-400" />
-        <span className="font-semibold text-white">DevStash</span>
+        <Code2 className="h-5 w-5 text-ink" />
+        <span className="text-base font-normal tracking-[-0.02em] text-ink">DevStash</span>
       </div>
       <button
         type="button"
         onClick={onNewSnippet}
-        className="mb-6 flex items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-500"
+        className={pillButtonClass(
+          "primary",
+          "mb-6 flex w-full items-center justify-center gap-1.5 px-3 py-2 text-sm"
+        )}
       >
         <Plus className="h-4 w-4" /> New Snippet
       </button>
 
       <div className="mb-5">
-        <p className="mb-2 text-xs font-medium uppercase tracking-wider text-zinc-500">Languages</p>
+        <p className={`mb-2 ${EYEBROW_MONO_CLASS}`}>Languages</p>
         <div className="space-y-1">
           <button
             type="button"
             onClick={() => onSelectLang("")}
-            className={`block w-full rounded px-2 py-1 text-left text-xs ${
-              langFilter === "" ? "bg-zinc-800 text-white" : "text-zinc-400 hover:text-zinc-200"
+            className={`block w-full rounded-full border px-3 py-1 text-left text-xs transition-all duration-150 ${
+              langFilter === ""
+                ? "border-pill-border bg-canvas-soft text-ink"
+                : "border-transparent text-body-muted hover:border-hairline hover:bg-canvas-soft hover:text-ink"
             }`}
           >
             All
           </button>
-          {LANGUAGES.map((lang) => (
-            <button
-              key={lang}
-              type="button"
-              onClick={() => onSelectLang(lang)}
-              className={`block w-full rounded px-2 py-1 text-left text-xs ${
-                langFilter === lang ? "bg-zinc-800 text-white" : "text-zinc-400 hover:text-zinc-200"
-              }`}
-            >
-              {lang}
-            </button>
-          ))}
+          {LANGUAGES.map((lang) => {
+            const tech = getTechColor(lang);
+            return (
+              <button
+                key={lang}
+                type="button"
+                onClick={() => onSelectLang(lang)}
+                className={`flex w-full items-center gap-2 rounded-full border px-3 py-1 text-left text-xs transition-all duration-150 ${
+                  langFilter === lang
+                    ? tech.activeBadge
+                    : "border-transparent text-body-muted hover:border-hairline hover:bg-canvas-soft hover:text-ink"
+                }`}
+              >
+                <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${tech.dot}`} />
+                <span>{lang}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
       <div className="flex-1 overflow-y-auto">
-        <p className="mb-2 text-xs font-medium uppercase tracking-wider text-zinc-500">Tags</p>
+        <p className={`mb-2 ${EYEBROW_MONO_CLASS}`}>Tags</p>
         <div className="flex flex-wrap gap-1.5">
-          {allTags.map((tag) => (
-            <button
-              key={tag}
-              type="button"
-              onClick={() => onToggleTag(tag)}
-              className={`rounded-full border px-2 py-0.5 text-xs ${
-                tagFilter === tag
-                  ? "border-indigo-500 bg-indigo-500/20 text-indigo-300"
-                  : "border-zinc-800 text-zinc-400 hover:border-zinc-700"
-              }`}
-            >
-              #{tag}
-            </button>
-          ))}
+          {allTags.map((tag) => {
+            const tech = getTechColor(tag);
+            return (
+              <button
+                key={tag}
+                type="button"
+                onClick={() => onToggleTag(tag)}
+                className={`rounded-full border px-2.5 py-0.5 font-mono text-xs transition-all duration-150 active:scale-[0.97] ${
+                  tagFilter === tag ? tech.activeBadge : `${tech.badge} hover:border-ink/60`
+                }`}
+              >
+                #{tag}
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      <div className="mt-4 border-t border-zinc-800 pt-3">
-        <div className="flex items-center justify-between text-xs text-zinc-400">
+      <div className="mt-4 border-t border-hairline pt-3">
+        <div className="flex items-center justify-between text-xs text-body-muted">
           <span className="truncate">{user.name}</span>
           <button
             type="button"
@@ -102,7 +116,7 @@ export function SnippetSidebar({
             disabled={loggingOut}
             title="Sign out"
             aria-label="Sign out"
-            className="hover:text-white disabled:opacity-60"
+            className={pillButtonClass("iconGhost")}
           >
             <LogOut className="h-4 w-4" />
           </button>
