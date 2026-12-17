@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { PinIcon } from "@/components/icons";
 import { ERROR_ALERT_CLASS, pillButtonClass } from "@/components/ui/primitives";
 import type { Snippet } from "@/lib/api";
+import { getTechColor } from "@/lib/techColors";
 
 export interface SnippetListProps {
   snippets: Snippet[];
@@ -88,9 +89,9 @@ export function SnippetList({
   const resolvedTotal = Math.max(total ?? snippets.length, snippets.length);
 
   return (
-    <section className="flex w-80 flex-col border-r border-hairline bg-canvas">
+    <section className="flex w-80 flex-col border-r border-hairline bg-canvas-rail">
       <div className="border-b border-hairline p-3">
-        <div className="flex items-center gap-2 rounded-lg border border-hairline bg-canvas-soft px-3 py-2 focus-within:border-pill-border">
+        <div className="flex items-center gap-2 rounded-lg border border-hairline bg-canvas-soft px-3 py-2 transition-colors hover:border-border-hover focus-within:border-sky-400/70 focus-within:ring-2 focus-within:ring-sky-400/15">
           <Search className="h-4 w-4 text-body-muted" />
           <input
             type="text"
@@ -162,43 +163,57 @@ export function SnippetList({
         ) : (
           <>
             <div className={isFiltering ? "space-y-1.5 opacity-70 transition-opacity" : "space-y-1.5"}>
-              {snippets.map((snippet) => (
-                <button
-                  key={snippet.id}
-                  type="button"
-                  onClick={() => onSelect(snippet.id)}
-                  className={`w-full rounded-lg border p-3 text-left transition-colors ${
-                    snippet.id === selectedId
-                      ? "border-pill-border bg-canvas-card"
-                      : "border-hairline bg-canvas hover:border-canvas-mid hover:bg-canvas-soft"
-                  }`}
-                >
-                  <div className="mb-1 flex items-center justify-between gap-2">
-                    <span className="flex min-w-0 items-center gap-1.5">
-                      {snippet.isPinned && (
-                        <span
-                          title="Pinned"
-                          aria-label="Pinned"
-                          className="shrink-0 text-accent-sunset"
-                        >
-                          <PinIcon className="h-3 w-3" />
+              {snippets.map((snippet) => {
+                const tech = getTechColor(snippet.language);
+                const isSelected = snippet.id === selectedId;
+                return (
+                  <button
+                    key={snippet.id}
+                    type="button"
+                    onClick={() => onSelect(snippet.id)}
+                    className={`w-full rounded-lg border p-3 text-left transition-all duration-150 active:scale-[0.99] ${
+                      isSelected
+                        ? `border-pill-border border-l-2 ${tech.accentBorder} bg-canvas-card`
+                        : "border-hairline bg-canvas-card/40 hover:border-border-hover hover:bg-canvas-soft"
+                    }`}
+                  >
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        {snippet.isPinned && (
+                          <span
+                            title="Pinned"
+                            aria-label="Pinned"
+                            className="shrink-0 text-accent-sunset"
+                          >
+                            <PinIcon className="h-3 w-3" />
+                          </span>
+                        )}
+                        <span className="truncate text-sm font-normal text-ink">
+                          {snippet.title}
                         </span>
-                      )}
-                      <span className="truncate text-sm font-normal text-ink">{snippet.title}</span>
-                    </span>
-                    <span className="rounded-full border border-hairline bg-canvas-soft px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.06em] text-body">
-                      {snippet.language}
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap gap-1">
-                    {snippet.tags.map((tag) => (
-                      <span key={tag} className="font-mono text-[11px] text-body-muted">
-                        #{tag}
                       </span>
-                    ))}
-                  </div>
-                </button>
-              ))}
+                      <span
+                        className={`rounded-full border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.06em] ${tech.badge}`}
+                      >
+                        {snippet.language}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-1">
+                      {snippet.tags.map((tag) => {
+                        const tagTech = getTechColor(tag);
+                        return (
+                          <span
+                            key={tag}
+                            className={`rounded-full border px-2 py-0.5 font-mono text-[10px] ${tagTech.badge}`}
+                          >
+                            #{tag}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </button>
+                );
+              })}
             </div>
 
             {resolvedTotal > 0 && (

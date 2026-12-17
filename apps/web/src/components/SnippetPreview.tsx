@@ -4,6 +4,14 @@ import { Check, Copy, Share2, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { ExternalLinkIcon, PinIcon } from "@/components/icons";
 import {
+  CodeBlock,
+  CodeBlockActions,
+  CodeBlockContent,
+  CodeBlockCopyButton,
+  CodeBlockHeader,
+  CodeBlockTitle,
+} from "@/components/ui/CodeBlock";
+import {
   CARD_SURFACE_CLASS,
   ERROR_ALERT_CLASS,
   EYEBROW_MONO_CLASS,
@@ -11,6 +19,7 @@ import {
 } from "@/components/ui/primitives";
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import type { Snippet } from "@/lib/api";
+import { getTechColor } from "@/lib/techColors";
 
 export interface SnippetPreviewProps {
   snippet: Snippet | null;
@@ -51,19 +60,26 @@ export function SnippetPreview({
   const isPinning = pinningId === snippet.id;
   const isSharing = sharingId === snippet.id;
   const isDeleting = deletingId === snippet.id;
+  const langTech = getTechColor(snippet.language);
+  const lineCount = snippet.content.split("\n").length;
 
   return (
     <main className="flex-1 overflow-y-auto p-6">
-      <div className="mx-auto max-w-3xl">
+      <div className="mx-auto max-w-3xl animate-ds-fade-slide-up">
         <div className="mb-4 flex items-start justify-between gap-4">
           <div>
             <h1 className="text-2xl font-normal tracking-[-0.025em] text-ink">{snippet.title}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-hairline bg-canvas-soft px-2.5 py-0.5 font-mono text-xs uppercase tracking-[0.08em] text-body">
+              <span
+                className={`rounded-full border px-2.5 py-0.5 font-mono text-xs uppercase tracking-[0.08em] ${langTech.badge}`}
+              >
                 {snippet.language}
               </span>
               {snippet.tags.map((tag) => (
-                <span key={tag} className="font-mono text-xs text-body-muted">
+                <span
+                  key={tag}
+                  className={`rounded-full border px-2.5 py-0.5 font-mono text-xs ${getTechColor(tag).badge}`}
+                >
                   #{tag}
                 </span>
               ))}
@@ -83,11 +99,10 @@ export function SnippetPreview({
               type="button"
               disabled={isPinning || isDeleting}
               onClick={() => onTogglePin(snippet)}
-              className={
-                snippet.isPinned
-                  ? pillButtonClass("sunsetActive", "flex items-center gap-1.5")
-                  : pillButtonClass("outlineSm", "flex items-center gap-1.5")
-              }
+              className={pillButtonClass(
+                snippet.isPinned ? "sunsetActive" : "pinIdle",
+                "flex items-center gap-1.5"
+              )}
             >
               <PinIcon className="h-3.5 w-3.5" />
               {snippet.isPinned ? "Pinned" : "Pin"}
@@ -96,11 +111,15 @@ export function SnippetPreview({
               type="button"
               onClick={() => void copy(snippet.content)}
               className={pillButtonClass(
-                copied ? "outlineSmActive" : "outlineSm",
+                copied ? "copySuccess" : "copy",
                 "flex items-center gap-1.5"
               )}
             >
-              {copied ? <Check className="h-3.5 w-3.5 text-ink" /> : <Copy className="h-3.5 w-3.5" />}
+              {copied ? (
+                <Check className="h-3.5 w-3.5 animate-ds-pop" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" />
+              )}
               {copied ? "Copied" : "Copy"}
             </button>
             <button
@@ -108,11 +127,15 @@ export function SnippetPreview({
               disabled={isSharing || isDeleting}
               onClick={() => onToggleShare(snippet)}
               className={pillButtonClass(
-                snippet.isPublic ? "outlineSmActive" : "outlineSm",
+                snippet.isPublic ? "publicPill" : "privatePill",
                 "flex items-center gap-1.5"
               )}
             >
-              <Share2 className="h-3.5 w-3.5" />
+              {snippet.isPublic ? (
+                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+              ) : (
+                <Share2 className="h-3.5 w-3.5" />
+              )}
               {snippet.isPublic ? "Public" : "Private"}
             </button>
             <button
@@ -141,7 +164,7 @@ export function SnippetPreview({
         )}
 
         {snippet.isPublic && snippet.shareId && (
-          <div className="mb-4 rounded-lg border border-pill-border bg-canvas-soft px-3 py-2 font-mono text-xs text-body">
+          <div className="mb-4 rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-3 py-2 font-mono text-xs text-emerald-200">
             Public link:{" "}
             <Link href={`/s/${snippet.shareId}`} className="text-ink underline">
               /s/{snippet.shareId}
@@ -149,14 +172,20 @@ export function SnippetPreview({
           </div>
         )}
 
-        <pre
-          className={`overflow-x-auto p-5 font-mono text-sm leading-relaxed text-ink ${CARD_SURFACE_CLASS}`}
-        >
-          <code>{snippet.content}</code>
-        </pre>
+        <CodeBlock>
+          <CodeBlockHeader>
+            <CodeBlockTitle language={snippet.language}>
+              {`${snippet.language} · ${lineCount} ${lineCount === 1 ? "line" : "lines"}`}
+            </CodeBlockTitle>
+            <CodeBlockActions>
+              <CodeBlockCopyButton value={snippet.content} />
+            </CodeBlockActions>
+          </CodeBlockHeader>
+          <CodeBlockContent code={snippet.content} />
+        </CodeBlock>
 
         {snippet.notes && (
-          <div className={`mt-5 p-5 ${CARD_SURFACE_CLASS}`}>
+          <div className={`mt-5 p-5 transition-colors hover:border-border-hover ${CARD_SURFACE_CLASS}`}>
             <h2 className={`mb-2 ${EYEBROW_MONO_CLASS}`}>Runbook Notes</h2>
             <p className="whitespace-pre-wrap text-sm leading-relaxed text-body">{snippet.notes}</p>
           </div>

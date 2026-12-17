@@ -4,12 +4,21 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { CheckIcon, CopyIcon } from "@/components/icons";
 import {
+  CodeBlock,
+  CodeBlockActions,
+  CodeBlockContent,
+  CodeBlockCopyButton,
+  CodeBlockHeader,
+  CodeBlockTitle,
+} from "@/components/ui/CodeBlock";
+import {
   CARD_SURFACE_CLASS,
   ERROR_ALERT_CLASS,
   EYEBROW_MONO_CLASS,
   pillButtonClass,
 } from "@/components/ui/primitives";
 import type { Snippet } from "@/lib/api";
+import { getTechColor } from "@/lib/techColors";
 
 export interface SnippetDetailViewProps {
   snippet: Snippet | null;
@@ -117,8 +126,11 @@ export function SnippetDetailView({
     );
   }
 
+  const langTech = getTechColor(snippet.language);
+  const lineCount = snippet.content.split("\n").length;
+
   return (
-    <main className="mx-auto max-w-3xl px-4 py-12">
+    <main className="mx-auto max-w-3xl px-4 py-12 animate-ds-fade-slide-up">
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <Link
@@ -130,21 +142,29 @@ export function SnippetDetailView({
           <h1 className="mt-3 text-3xl font-normal tracking-[-0.025em] text-ink">
             {snippet.title}
           </h1>
-          <p className="mt-2 font-mono text-xs uppercase tracking-[0.08em] text-body-muted">
-            <span className="text-ink">{snippet.language}</span>
-            {snippet.isPublic ? " · Public" : " · Private"}
-          </p>
+          <div className="mt-2 flex items-center gap-2 font-mono text-xs uppercase tracking-[0.08em] text-body-muted">
+            <span className={`rounded-full border px-2.5 py-0.5 ${langTech.badge}`}>
+              {snippet.language}
+            </span>
+            <span>{snippet.isPublic ? "· Public" : "· Private"}</span>
+          </div>
         </div>
 
         <button
           type="button"
           onClick={() => void handleCopyMarkdown(snippet)}
           className={pillButtonClass(
-            "primary",
-            "flex min-h-11 items-center gap-1.5 px-4 py-2 text-xs md:min-h-0"
+            copied ? "copySuccess" : "copy",
+            "flex min-h-11 items-center gap-1.5 md:min-h-0"
           )}
         >
-          {copied ? <CheckIcon /> : <CopyIcon />}
+          {copied ? (
+            <span className="inline-flex animate-ds-pop">
+              <CheckIcon />
+            </span>
+          ) : (
+            <CopyIcon />
+          )}
           {copied ? "Copied" : "Copy as Markdown"}
         </button>
       </div>
@@ -160,7 +180,7 @@ export function SnippetDetailView({
           {snippet.tags.map((tag) => (
             <span
               key={tag}
-              className="rounded-full border border-hairline bg-canvas-soft px-2.5 py-0.5 font-mono text-xs text-body"
+              className={`rounded-full border px-2.5 py-0.5 font-mono text-xs ${getTechColor(tag).badge}`}
             >
               #{tag}
             </span>
@@ -168,14 +188,20 @@ export function SnippetDetailView({
         </div>
       )}
 
-      <pre
-        className={`overflow-x-auto p-5 font-mono text-sm leading-relaxed text-ink ${CARD_SURFACE_CLASS}`}
-      >
-        <code>{snippet.content}</code>
-      </pre>
+      <CodeBlock>
+        <CodeBlockHeader>
+          <CodeBlockTitle language={snippet.language}>
+            {`${snippet.language} · ${lineCount} ${lineCount === 1 ? "line" : "lines"}`}
+          </CodeBlockTitle>
+          <CodeBlockActions>
+            <CodeBlockCopyButton value={snippet.content} />
+          </CodeBlockActions>
+        </CodeBlockHeader>
+        <CodeBlockContent code={snippet.content} />
+      </CodeBlock>
 
       {snippet.notes && (
-        <section className={`mt-6 p-5 ${CARD_SURFACE_CLASS}`}>
+        <section className={`mt-6 p-5 transition-colors hover:border-border-hover ${CARD_SURFACE_CLASS}`}>
           <h2 className={`mb-2 ${EYEBROW_MONO_CLASS}`}>Notes</h2>
           <p className="whitespace-pre-wrap text-sm leading-relaxed text-body">{snippet.notes}</p>
         </section>

@@ -90,9 +90,9 @@ export function CreateSnippetModal({ open, saving, onClose, onCreate }: CreateSn
       onClick={(e) => {
         if (e.target === e.currentTarget) handleClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-canvas/80 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-canvas/80 p-4 animate-ds-fade-in"
     >
-      <div className={`w-full max-w-lg p-6 ${CARD_SURFACE_CLASS}`}>
+      <div className={`w-full max-w-lg p-6 animate-ds-scale-in ${CARD_SURFACE_CLASS}`}>
         <h2
           id="create-snippet-title"
           className="mb-4 text-xl font-normal tracking-[-0.02em] text-ink"

@@ -37,7 +37,9 @@ export function AuthForm({ submitting, error, onSubmit, onClearError }: AuthForm
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-canvas p-4">
-      <div className={`w-full max-w-sm p-6 ${CARD_SURFACE_CLASS}`}>
+      <div
+        className={`w-full max-w-sm p-6 transition-colors hover:border-border-hover animate-ds-scale-in ${CARD_SURFACE_CLASS}`}
+      >
         <div className="mb-6 flex items-center gap-2">
           <Code2 className="h-5 w-5 text-ink" />
           <h1 className="text-2xl font-normal tracking-[-0.025em] text-ink">DevStash</h1>

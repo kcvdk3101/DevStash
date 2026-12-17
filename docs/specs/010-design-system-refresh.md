@@ -38,36 +38,43 @@ None (zero backend or `apps/web/src/lib/api.ts` contract changes; all existing e
 
 | Category | Token / Variable | Value | Role / Usage |
 | :--- | :--- | :--- | :--- |
-| **Surface** | `--color-canvas` | `#0a0a0a` | Primary page canvas (`body` and main shell) |
-| **Surface** | `--color-canvas-card` | `#191919` | Cards, modal surface, code containers |
-| **Surface** | `--color-canvas-soft` | `#1a1c20` | Text inputs, hovered nav/list items, nested soft fills |
-| **Surface** | `--color-canvas-mid` | `#363a3f` | Nested surface highlights, active badges/pills |
-| **Border** | `--color-hairline` | `#212327` | `1px` solid dividers, card chrome, input borders |
-| **Border** | `--color-pill-border` | `rgba(255, 255, 255, 0.25)` | Translucent white outline for secondary pill buttons |
+| **Surface** | `--color-canvas` | `#0a0a0a` | Primary page canvas (`body` and main workspace) |
+| **Surface** | `--color-canvas-rail` | `#101216` | Sidebar & snippet list rails for clear pane separation |
+| **Surface** | `--color-canvas-card` | `#16181d` | Cards, modal surface, `CodeBlock` body |
+| **Surface** | `--color-canvas-soft` | `#1d2027` | Text inputs, `CodeBlockHeader`, hovered nav/list items |
+| **Surface** | `--color-canvas-mid` | `#2b303a` | Nested surface highlights, active badges/pills |
+| **Border** | `--color-hairline` | `#2c3038` | Higher-contrast `1px` dividers, card chrome, input borders |
+| **Border** | `--color-border-hover` | `#464c59` | Interactive hover border state for cards & inputs |
+| **Border** | `--color-pill-border` | `rgba(255, 255, 255, 0.32)` | Crisp translucent white outline for secondary pill buttons |
 | **Text** | `--color-ink` | `#ffffff` | Primary headings, active items, button labels on dark |
 | **Text** | `--color-ink-hover` | `#fafaf7` | Subtle hover ink |
 | **Text** | `--color-body` | `#dadbdf` | Supporting body text and runbook notes |
 | **Text** | `--color-body-muted` | `#7d8187` | Captions, placeholders, counters, secondary metadata |
-| **Interactive** | `--color-primary` / `--color-on-primary` | `#ffffff` / `#0a0a0a` | Rare white-filled pill CTA (`Sign In`, `New Snippet`, `Save Snippet`, `Copy Code`, `Copy as Markdown`, `Create Snippet`) |
-| **Semantic (Opt A)** | `--color-accent-sunset` | `#ff7a17` | Pinned indicator icon & active Pinned pill accent (`DESIGN.md` Sunset Orange) |
+| **Interactive** | `--color-primary` / `--color-on-primary` | `#ffffff` / `#0a0a0a` | Primary CTA pills (`Sign In`, `New Snippet`, `Save Snippet`, `Create Snippet`) |
+| **Action Semantic** | `copy` / `copySuccess` (Sky `#38bdf8` → Emerald `#34d399`) | Tailwind sky/emerald utilities | Distinct utility color for `Copy` / `Copy Code` / `Copy as Markdown` buttons & `Copied` feedback |
+| **Action Semantic** | `privatePill` / `publicPill` (Violet `#a78bfa` → Emerald `#34d399`) | Tailwind violet/emerald utilities | Distinct visibility state pills (`Private` vs `Public`) and public share link banner |
+| **Tech Palette** | `--color-tech-ts`, `--color-tech-js`, `--color-tech-py`, `--color-tech-bash`, `--color-tech-sql`, `--color-tech-json`, `--color-tech-docker`, `--color-tech-orange`, `--color-tech-pink`, `--color-tech-emerald` | `#38bdf8`, `#facc15`, `#60a5fa`, `#4ade80`, `#a78bfa`, `#fbbf24`, `#22d3ee`, `#fb923c`, `#f472b6`, `#34d399` | Mapped via `apps/web/src/lib/techColors.ts` to language dots/badges and tag pills (with deterministic fallback for custom tags) |
+| **Semantic (Opt A)** | `--color-accent-sunset` | `#ff7a17` | Pinned indicator icon & active `Pinned` pill accent (`DESIGN.md` Sunset Orange) |
 | **Semantic (Opt A)** | Muted Rose (`rose-400`, `rose-500/40`, `rose-950/30`) | Tailwind semantic utilities | `role="alert"` error banners/text and destructive `Delete snippet` hover/state |
+| **Motion** | Pure CSS animations (`animate-ds-fade-in`, `animate-ds-scale-in`, `animate-ds-fade-slide-up`, `animate-ds-pop`) | CSS `@keyframes` + `prefers-reduced-motion` | Subtle modal/preview entrance, button press `active:scale-[0.97]`, and copy check pop |
 | **Typography** | `--font-sans` (`Inter`, weight `400`) | `next/font/google` (`--font-inter`) | All UI copy, buttons, inputs, headings (no bold weights; negative tracking on headings: `-0.025em` to `-0.02em`) |
 | **Typography** | `--font-mono` (`Geist_Mono`, weight `400`) | `next/font/google` (`--font-geist-mono`) | Uppercase section eyebrows (`12px–14px`, `tracking-[0.1em]`), counters, language tags, and code `<pre><code>` blocks |
 | **Shape & Elevation** | Radius & Shadow | `0px` shadow; `8px` (`rounded-lg`); `9999px` (`rounded-full`) | Zero `shadow-*` classes; `8px` for cards/modals/inputs; `rounded-full` pills for all buttons and interactive controls |
 
 ### Component Scope
-Small, focused shared UI primitives/styles (e.g., `apps/web/src/components/ui/` or shared semantic utility classes in `globals.css`) may be introduced if they eliminate duplicated button/input/eyebrow class lists cleanly without adding abstraction overhead.
+Small, focused shared UI primitives (`apps/web/src/components/ui/primitives.ts`, `apps/web/src/components/ui/CodeBlock.tsx`) and tech color helpers (`apps/web/src/lib/techColors.ts`) are used to keep styling consistent without installing external UI libraries.
 
 | Route / File | Target Component / Surface | Key Visual Changes |
 | :--- | :--- | :--- |
-| `/` (`apps/web/src/app/layout.tsx`, `globals.css`, `page.tsx`) | Root shell, `Inter` + `Geist_Mono` font vars, restoring session state | `#0a0a0a` canvas, `#dadbdf` base text, Geist Mono status label for session restore |
-| `/` (`AuthForm.tsx`) | Auth card, inputs, primary submit & mode-toggle button | `#191919` card with `1px` `#212327` border (no `shadow-2xl`), `#1a1c20` inputs (`8px`), white-filled pill submit CTA, outline/ghost pill toggle |
-| `/` (`SnippetSidebar.tsx`) | Sidebar nav, `New Snippet` CTA, language/tag filters, user footer | `#0a0a0a` / `#191919` hairline-bordered rail, white-filled pill `New Snippet`, uppercase `Geist Mono` eyebrows (`LANGUAGES`, `TAGS`), pill filters, clean white icon logo |
-| `/` (`SnippetList.tsx`) | Search bar, snippet cards, count counter, `Load more`, empty/error states | `#1a1c20` search input (`8px`), `#191919` cards (`8px`) with crisp active white/hairline border, Sunset `#ff7a17` pin icon, mono `Showing X of Y` counter, pill `Load more` / `Retry` / `Clear filters` / `Create Snippet` |
-| `/` (`SnippetPreview.tsx`) | Header, language/tag metadata, action toolbar, public link banner, code & notes cards | Weight `400` negative-tracked title, mono language label, translucent-white outline pill actions (`Pin`/`Pinned` with `#ff7a17` active state, `Copy`/`Copied`, `Public`/`Private`, `Open snippet detail`, `Delete snippet` with muted rose hover), `#191919` code & notes cards, uppercase mono `RUNBOOK NOTES` eyebrow |
-| `/` (`CreateSnippetModal.tsx`) | Modal backdrop & dialog card, form fields, action footer | `#0a0a0a/80` backdrop, `#191919` `8px` modal card with `#212327` hairline border, `#1a1c20` inputs/select/textareas, outline pill `Cancel`, white-filled pill `Save Snippet` |
-| `/snippets/[id]` (`SnippetDetailView.tsx`) | Loading skeleton, error/not-found cards, detail view, `Copy as Markdown` | `#191919` cards with hairline borders, weight `400` negative-tracked title, mono metadata, white-filled pill `Copy as Markdown`, outline pill `Back to Home`, uppercase mono `NOTES` eyebrow |
-| `/s/[shareId]` (`PublicShareView.tsx`) | Loading, error card, shared snippet view, `Copy Code`, footer | `#191919` code/notes cards, weight `400` negative-tracked title, white-filled pill `Copy Code`, outline pill `Back to Home`, mono footer eyebrow |
+| `/` (`apps/web/src/app/layout.tsx`, `globals.css`, `page.tsx`) | Root shell, `Inter` + `Geist_Mono` font vars, CSS animations | `#0a0a0a` canvas, higher-contrast `@theme` surfaces/borders, tech palette tokens, CSS `@keyframes` with `prefers-reduced-motion` |
+| Shared (`apps/web/src/lib/techColors.ts`, `components/ui/CodeBlock.tsx`) | Tech color mapping & pure shadcn/ui-inspired `CodeBlock` | Deterministic tech-colored badges/dots/accents; composable `CodeBlock` (`Header`, `Title`, `Actions`, `CopyButton`, `Content`, `Line`) with non-selectable line numbers and zero external packages |
+| `/` (`AuthForm.tsx`) | Auth card, inputs, primary submit & mode-toggle button | `#16181d` card with `#2c3038` border + hover border + scale-in entrance, `#1d2027` inputs with sky focus ring, pill CTAs |
+| `/` (`SnippetSidebar.tsx`) | Sidebar nav, `New Snippet` CTA, language/tag filters, user footer | `#101216` rail with crisp hairline, white pill `New Snippet`, tech dots on languages, tech-colored tag pills |
+| `/` (`SnippetList.tsx`) | Search bar, snippet cards, count counter, `Load more`, empty/error states | `#101216` rail, hoverable `#16181d` cards with left tech accent on selected card, tech badges & tags, Sunset pin icon |
+| `/` (`SnippetPreview.tsx`) | Header, metadata, action toolbar, public link banner, `CodeBlock` & notes | Fade-slide transition, Sky→Emerald `Copy`, Violet→Emerald `Private`/`Public`, Sunset `Pin`/`Pinned`, composable `CodeBlock` |
+| `/` (`CreateSnippetModal.tsx`) | Modal backdrop & dialog card, form fields, action footer | Fade-in backdrop, scale-in `#16181d` modal card, high-contrast inputs with focus ring, pill footer actions |
+| `/snippets/[id]` (`SnippetDetailView.tsx`) | Loading skeleton, error/not-found cards, detail view, `CodeBlock`, `Copy as Markdown` | Tech-colored language/tag pills, Sky→Emerald `Copy as Markdown` pill, composable `CodeBlock`, fade-slide transition |
+| `/s/[shareId]` (`PublicShareView.tsx`) | Loading, error card, shared snippet view, `CodeBlock`, `Copy Code`, footer | Tech-colored language metadata, Sky→Emerald `Copy Code` pill, composable `CodeBlock`, fade-slide transition |
 
 ## 5. Acceptance Criteria
 
@@ -113,6 +120,28 @@ Small, focused shared UI primitives/styles (e.g., `apps/web/src/components/ui/` 
   - **When** `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm build` run and an independent review checks against `apps/web/AGENTS.md` and the `react-feature` skill
   - **Then** all workspace checks pass with zero errors and zero `any` types, and the independent review reports `0 Must Fix`.
 
+- **AC-8 (Tech Color Palette & Tag/Language Mapping):**
+  - **Given** `apps/web/src/app/globals.css` defines tech color tokens and `apps/web/src/lib/techColors.ts` exports `getTechColor(name)`
+  - **When** language badges, language filter indicators, and tag pills render in `SnippetSidebar`, `SnippetList`, `SnippetPreview`, `SnippetDetailView`, and `PublicShareView`
+  - **Then** known languages/tech tags display their mapped palette color (Sky for TypeScript/React, Yellow for JS, Blue for Python, Green for Bash/CLI, Violet for SQL/Postgres, Amber for JSON/YAML, Cyan for Docker/Ops, Orange for Git/Rust/Security, Pink for CSS/UI, Emerald for Node/Go/API) and unknown custom tags receive a deterministic muted tech accent.
+
+- **AC-9 (Distinct Action Colors & Higher-Contrast Surfaces/Hovers):**
+  - **Given** interactive action toolbars, rails, cards, and inputs across `apps/web`
+  - **When** rendered in default, hover, focus, active, or selected states
+  - **Then** `Copy` / `Copy Code` / `Copy as Markdown` buttons use Sky styling transitioning to Emerald on `Copied`, `Private` / `Public` visibility pills use Violet (`Private`) vs Emerald (`Public`), surfaces separate `#0a0a0a` canvas from `#101216` rails and `#16181d` cards, borders use higher-contrast `#2c3038` with `#464c59` hover states, and selected list cards display a clear border and tech accent indicator.
+
+- **AC-10 (Pure CSS Micro-Interactions & Reduced Motion):**
+  - **Given** pure CSS keyframes and transitions in `apps/web/src/app/globals.css` and `apps/web/src/components/ui/primitives.ts`
+  - **When** users press pills, open `CreateSnippetModal`, switch snippets in `SnippetPreview`, or copy code
+  - **Then** tactile `active:scale-[0.97]`, modal fade/scale entrance, preview slide-in, and copy icon pop transitions run smoothly via pure CSS without external animation packages
+  - **And** `@media (prefers-reduced-motion: reduce)` suppresses entrance/pop animations cleanly.
+
+- **AC-11 (Pure Composable `CodeBlock` Component):**
+  - **Given** `apps/web/src/components/ui/CodeBlock.tsx` modeled on shadcn/ui's `code-block` with zero added npm dependencies
+  - **When** rendered in `SnippetPreview`, `SnippetDetailView`, and `PublicShareView`
+  - **Then** it exposes composable `CodeBlock`, `CodeBlockHeader`, `CodeBlockTitle`, `CodeBlockActions`, `CodeBlockCopyButton`, `CodeBlockContent`, `CodeBlockLine`, and `CodeBlockFooter` primitives
+  - **And** renders non-selectable line numbers (`aria-hidden="true"`, `select-none`) in a dedicated gutter alongside pure JSX text lines inside `<pre><code>` (zero `dangerouslySetInnerHTML`), an interactive header copy button that does not collide with outer toolbar labels, and line-level hover highlights.
+
 ## 6. Edge Cases & Security
 - **Contrast & Disabled State Legibility:** White-filled primary pills (`#ffffff` bg / `#0a0a0a` text) and outline pills (`rgba(255, 255, 255, 0.25)` border) must remain visibly distinct when `disabled={pending}` (`opacity-50` / `disabled:cursor-not-allowed`) so double-submit prevention remains obvious.
 - **No XSS Sinks:** Keep rendering user-supplied `title`, `content`, `notes`, `tags`, and `authorName` strictly as JSX text nodes — never use `dangerouslySetInnerHTML`.
@@ -121,8 +150,8 @@ Small, focused shared UI primitives/styles (e.g., `apps/web/src/components/ui/` 
 - **Test & A11y Label Preservation:** Maintain exact accessible names and ARIA roles (`aria-label="Pinned"`, `Pin`/`Pinned`, `New Snippet`, `Delete snippet`, `Public`/`Private`, `Copy`/`Copied`, `Copy Code`, `Copy as Markdown`, `role="alert"`, `role="status"`, `Clear filters`, `Create Snippet`, `Retry`).
 
 ## 7. Test Plan
-- [x] Update / add Vitest + RTL tests in `apps/web/tests/` covering shared UI primitives and confirming all refreshed views render cleanly across Loading, Empty, Error+Retry, and interactive states (`apps/web/tests/design-system.test.tsx`; `10/10` files, `48/48` tests pass) (`AC-1`..`AC-6`).
+- [x] Update / add Vitest + RTL tests in `apps/web/tests/design-system.test.tsx` covering `getTechColor`, `CodeBlock` composable sub-components, pill action colors (`copy`, `copySuccess`, `privatePill`, `publicPill`, `pinIdle`, `sunsetActive`), zero conflicting Tailwind classes, and all refreshed views (`10/10` files, `49/49` tests pass) (`AC-1`..`AC-11`).
 - [x] Verify zero occurrences of legacy `indigo-`, `#0b0d12`, `#0f1117`, `#11141c`, and `shadow-` inside `apps/web/src/` (`0` matches) (`AC-2`, `AC-3`).
-- [x] Run workspace verification gates: `pnpm lint`, `pnpm typecheck`, `pnpm --filter @devstash/web test` (`48/48`), and `pnpm --filter @devstash/web exec next build --webpack` (`AC-7`).
+- [x] Run workspace verification gates: `pnpm lint`, `pnpm typecheck`, `pnpm --filter @devstash/web test` (`49/49`), and `pnpm --filter @devstash/web exec next build --webpack` (`AC-7`).
 - [x] Independent review against `apps/web/AGENTS.md` and `.agents/skills/react-feature/SKILL.md` (`0 Must Fix`, `QA Approved`) (`AC-7`).
 - [ ] Manual visual/responsive verification across `/`, `/snippets/[id]`, and `/s/[shareId]` on desktop and mobile viewports (`AC-4`, `AC-5`).
