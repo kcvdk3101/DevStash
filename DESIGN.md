@@ -1,224 +1,235 @@
+# DevStash Design System
+
 ## Overview
 
-xAI is Elon Musk's frontier-AI lab and the website wears that posture with engineered restraint: a near-black canvas `{colors.canvas}` (`#0a0a0a`) edge-to-edge, white outline pills as every interactive element, and a single proprietary geometric sans `Universal Sans` carrying every display headline at weight 400. There is no gradient hero, no atmospheric backdrop, no product screenshot. The brand reads as confidently sparse — a research lab announcing its work rather than a SaaS marketing site.
+DevStash is a dark-canvas-only developer workspace for storing and sharing reusable code snippets, CLI commands, and debugging runbooks. Its visual language pairs engineered restraint with practical developer ergonomics: layered near-black surfaces (`#0a0a0a` → `#101216` → `#16181d` → `#1d2027`) with crisp hairline borders (`#2c3038`), zero drop shadows, weight-`400` geometric typography (`Inter` + `Geist Mono`), pill-shaped interactive controls (`9999px`), clear semantic action colors, and a curated 10-tone tech color palette for languages and tags.
 
-Type is the second decisive voice. `Universal Sans` carries every display at weight 400 (regular) with aggressive negative tracking (`-2.4 px` at 96 px, scaling down through the display ladder). For technical labels, eyebrows, and metric counters, the brand pairs `Geist Mono` (uppercase, 1.4 px positive tracking) — every section eyebrow reads as a code comment more than a marketing label.
-
-Every interactive element is a pill (`{rounded.pill}` 9999 px) with 1 px white-translucent border `rgba(255, 255, 255, 0.25)`. The button shape never varies — the same translucent-white pill carries "Try Grok", "Read announcement", "Custom Voices", "Sign up now", and every "Read" anchor. The pill is the entire shape system.
+Instead of relying on heavy shadows or loud gradients, DevStash communicates hierarchy through **surface elevation steps**, **crisp border contrast**, **negative-tracked headings paired with uppercase mono eyebrows**, and **focused color cues** reserved for actions (`Copy`, `Private`/`Public`, `Pinned`, `Delete`) and technical taxonomy.
 
 **Key Characteristics:**
-- A single near-black canvas (`{colors.canvas}` `#0a0a0a`) with white outline pills as the entire interactive vocabulary.
-- Universal Sans weight 400 for display, Geist Mono uppercase tracked for labels — the two-face contrast IS the brand voice.
-- Every button is a `{rounded.pill}` outline with translucent-white border. The brand never uses filled CTAs except for one variant (white-filled pill on Sign Up).
-- Cards are tight `{rounded.sm}` 8 px rectangles in a slightly-lighter `{colors.canvas-card}` (`#191919`) fill with hairline border. No shadows.
-- A muted accent palette of sunset-orange / dusk-purple / twilight-violet / breeze-blue lives in the design tokens but appears rarely on the main marketing surface — reserved for product illustrations / icons.
-- Massive negative letter-spacing on display headlines (`-2.4 px` at 96 px) gives the typography a precise, gathered look.
+- Dark-canvas-only layered workspace: `#0a0a0a` base canvas, `#101216` rails, `#16181d` cards/modals/`CodeBlock`, and `#1d2027` headers/inputs.
+- Crisp hairline elevation with zero drop shadows: `#2c3038` default borders, `#464c59` hover borders, and `rgba(255, 255, 255, 0.32)` pill borders.
+- Two-face weight-`400` typography: **Inter** (negative tracking on headings, never bold) paired with **Geist Mono** (uppercase tracked eyebrows, counters, language/tag pills, and code blocks).
+- Pill interactive vocabulary (`9999px`) with purposeful semantic colors: white primary CTAs, Sky→Emerald `Copy`, Violet↔Emerald `Private`/`Public`, Sunset Orange `Pinned`, and muted rose Error/Delete.
+- Curated 10-tone tech palette (`apps/web/src/lib/techColors.ts`) mapping known languages and tags automatically, with a deterministic hash fallback for custom tags.
+- Pure CSS micro-interactions (`active:scale-[0.97]`, modal fade/scale, preview slide-in, copy check pop) respecting `prefers-reduced-motion: reduce`.
+- Pure, dependency-free composable `CodeBlock` (`apps/web/src/components/ui/CodeBlock.tsx`) with pixel-aligned non-selectable line numbers and XSS-safe JSX text rendering.
+
+---
 
 ## Colors
 
-### Brand & Accent
-- **White** (`{colors.primary}` — `#ffffff`): The brand's primary "color" — used as button outline, button-primary fill, all display text. The brand's signature is white-on-near-black.
-- **Sunset Orange** (`{colors.accent-sunset}` — `#ff7a17`): A warm orange used inside product illustrations and accent moments.
-- **Sunset Soft** (`{colors.accent-sunset-soft}` — `#ffc285`): The lighter variant of the sunset accent.
-- **Dusk Purple** (`{colors.accent-dusk}` — `#7c3aed`): Deep purple used inside product illustrations.
-- **Twilight** (`{colors.accent-twilight}` — `#c4b5fd`): Soft violet — illustrative accent.
-- **Breeze Blue** (`{colors.accent-breeze}` — `#a0c3ec`): Soft blue — illustrative accent.
-- **Midnight** (`{colors.accent-midnight}` — `#0d1726`): Deep blue-black for illustrative backgrounds.
+All color tokens are defined via Tailwind CSS v4 `@theme` in `apps/web/src/app/globals.css`.
 
-### Surface
-- **Canvas** (`{colors.canvas}` — `#0a0a0a`): The default near-black page background. The brand's only true surface.
-- **Canvas Soft** (`{colors.canvas-soft}` — `#1a1c20`): A slightly lighter dark fill used for hovered nav items and tooltips.
-- **Canvas Card** (`{colors.canvas-card}` — `#191919`): The charcoal card fill used inside product-feature cards.
-- **Canvas Mid** (`{colors.canvas-mid}` — `#363a3f`): A mid-dark used for nested surfaces and code mockup backgrounds.
-- **Hairline** (`{colors.hairline}` — `#212327`): 1 px solid dividers on dark surfaces.
+### Surfaces
+
+| Token | Value | Utility | Role / Usage |
+| :--- | :--- | :--- | :--- |
+| `--color-canvas` | `#0a0a0a` | `bg-canvas` | Primary page canvas (`body`, main workspace shell) |
+| `--color-canvas-rail` | `#101216` | `bg-canvas-rail` | Sidebar and snippet list rails for clear 3-pane separation |
+| `--color-canvas-card` | `#16181d` | `bg-canvas-card` | Content cards, auth/modal dialogs, `CodeBlock` body, notes cards |
+| `--color-canvas-soft` | `#1d2027` | `bg-canvas-soft` | Inputs, `CodeBlockHeader`, hovered nav/list items, active outline fills |
+| `--color-canvas-mid` | `#2b303a` | `bg-canvas-mid` | Active hover highlight on nested surfaces and badges |
+
+### Borders
+
+| Token | Value | Utility | Role / Usage |
+| :--- | :--- | :--- | :--- |
+| `--color-hairline` | `#2c3038` | `border-hairline` | `1px` solid dividers, cards, inputs, `CodeBlock` chrome |
+| `--color-border-hover` | `#464c59` | `border-border-hover` | Elevated border contrast on hover for cards, inputs, and `CodeBlock` |
+| `--color-pill-border` | `rgba(255, 255, 255, 0.32)` | `border-pill-border` | Translucent white outline for secondary pill buttons and selected cards |
 
 ### Text
-- **Ink** (`{colors.ink}` — `#ffffff`): Default text on canvas — pure white.
-- **Ink Hover** (`{colors.ink-hover}` — `#fafaf7`): Slightly off-white used for hover states (filtered out per no-hover policy in component specs).
-- **Body** (`{colors.body}` — `#dadbdf`): Secondary body text — supporting copy in lighter weight.
-- **Body Mid / Mute** (`{colors.body-mid}` — `#7d8187`): Mid-emphasis body and mute text — captions, fine print.
 
-### Semantic
-The brand doesn't surface a separate semantic palette on the marketing site. Validation cues use the white-on-canvas hierarchy.
+| Token | Value | Utility | Role / Usage |
+| :--- | :--- | :--- | :--- |
+| `--color-ink` | `#ffffff` | `text-ink` | Primary headings, active items, code text, primary labels |
+| `--color-ink-hover` | `#fafaf7` | `text-ink-hover` | Subtle hover ink / primary pill hover fill |
+| `--color-body` | `#dadbdf` | `text-body` | Default body copy, runbook notes, secondary labels |
+| `--color-body-muted` | `#7d8187` | `text-body-muted` | Mono eyebrows, placeholders, counters, timestamps, line numbers |
+
+### Brand, Action & Semantic
+
+| Role | Token / Utilities | Value | Usage |
+| :--- | :--- | :--- | :--- |
+| **Primary CTA** | `--color-primary` / `--color-on-primary` | `#ffffff` / `#0a0a0a` | Rare white-filled pill (`Sign In`, `New Snippet`, `Save Snippet`, `Create Snippet`) |
+| **Copy (Idle → Success)** | Tailwind `sky-400` → `emerald-400` | `#38bdf8` → `#34d399` | `Copy`, `Copy Code`, `Copy as Markdown`, `CodeBlockCopyButton` |
+| **Visibility (`Private` ↔ `Public`)** | Tailwind `violet-400` ↔ `emerald-400` | `#a78bfa` ↔ `#34d399` | Visibility toggle pill + Emerald public share link banner |
+| **Pinned** | `--color-accent-sunset` | `#ff7a17` | Pinned star/pin icon in list and active `Pinned` pill (`pinIdle` hovers subtly toward Sunset) |
+| **Error / Destructive** | Tailwind `rose-400` / `rose-500` / `rose-950` | Muted rose | `role="alert"` banners/text, `Retry` outline pill, `Delete snippet` hover state |
+| **Illustrative Accents** | `--color-accent-sunset-soft`, `--color-accent-dusk`, `--color-accent-twilight`, `--color-accent-breeze`, `--color-accent-midnight` | `#ffc285`, `#7c3aed`, `#c4b5fd`, `#a0c3ec`, `#0d1726` | Reserved for subtle decorative moments / icons |
+
+### Tech Color Palette (`apps/web/src/lib/techColors.ts`)
+
+`getTechColor(name)` normalizes input (trim, strip leading `#`, lowercase) and returns static Tailwind classes (`badge`, `activeBadge`, `dot`, `accentBorder`) so Tailwind CSS v4 always includes them in the bundle.
+
+| Tone | CSS Token | Hex | Mapped Languages / Tags |
+| :--- | :--- | :--- | :--- |
+| **Sky** | `--color-tech-ts` | `#38bdf8` | `typescript`, `ts`, `react`, `nextjs`, `next`, `frontend`, `tsx` |
+| **Yellow** | `--color-tech-js` | `#facc15` | `javascript`, `js`, `jsx`, `vite` |
+| **Blue** | `--color-tech-py` | `#60a5fa` | `python`, `py`, `django`, `fastapi`, `ml`, `ai` |
+| **Green** | `--color-tech-bash` | `#4ade80` | `bash`, `sh`, `shell`, `cli`, `linux`, `zsh`, `terminal` |
+| **Violet** | `--color-tech-sql` | `#a78bfa` | `sql`, `postgres`, `postgresql`, `db`, `database`, `prisma`, `graphql` |
+| **Amber** | `--color-tech-json` | `#fbbf24` | `json`, `yaml`, `yml`, `env`, `config`, `toml` |
+| **Cyan** | `--color-tech-docker` | `#22d3ee` | `docker`, `k8s`, `kubernetes`, `devops`, `ops`, `ci`, `nginx`, `cloud` |
+| **Orange** | `--color-tech-orange` | `#fb923c` | `git`, `rust`, `html`, `auth`, `security`, `aws` |
+| **Pink** | `--color-tech-pink` | `#f472b6` | `css`, `tailwind`, `ui`, `design`, `scss` |
+| **Emerald** | `--color-tech-emerald` | `#34d399` | `node`, `nodejs`, `go`, `golang`, `api`, `backend`, `express` |
+
+- **Badge styling:** `10%` tinted fill, `40%` colored border, light readable text (active state raises fill to `20%` and border to `80%`).
+- **Custom tags fallback:** Any tag not in `TECH_MAP` hashes deterministically onto one of the 10 curated tones so the same tag always keeps the same color across sessions and panes.
+
+---
 
 ## Typography
 
-### Font Family
-Two faces ladder the system:
-1. **universalSans** — proprietary geometric sans used for every display, body, button, and link role. Weight 400 only on the marketing surface (the brand's restraint is part of the voice). Negative letter-spacing at display sizes is the visual signature.
-2. **GeistMono** — used for uppercase section eyebrows, label captions, and metric counters. Positive tracking (1.2 – 1.4 px) at 12 – 14 px.
+Both fonts are self-hosted via `next/font/google` in `apps/web/src/app/layout.tsx` (weight `400`, `subsets: ["latin"]`) and attached to Tailwind via `@theme inline` in `apps/web/src/app/globals.css`:
+- **`--font-sans`**: `Inter` (`--font-inter`) — headings, body copy, inputs, and buttons.
+- **`--font-mono`**: `Geist Mono` (`--font-geist-mono`) — uppercase eyebrows, counters, language/tag pills, line numbers, and code blocks.
 
-### Hierarchy
+### Scale & Hierarchy
 
-| Token | Size | Weight | Line Height | Letter Spacing | Use |
-|---|---|---|---|---|---|
-| `{typography.display-xl}` | 96px | 400 | 96px | -2.4px | Maximum hero scale. |
-| `{typography.display-lg}` | 72px | 400 | 72px | -1.8px | Sub-hero displays. |
-| `{typography.display-md}` | 48px | 400 | 48px | -1.2px | Section headlines. |
-| `{typography.display-sm}` | 32px | 400 | 36px | -0.6px | Card-cluster headings. |
-| `{typography.display-xs}` | 20px | 400 | 28px | 0 | Inline displays. |
-| `{typography.body-lg}` | 18px | 400 | 28px | 0 | Lead paragraphs. |
-| `{typography.body-md}` | 16px | 400 | 24px | 0 | Default body. |
-| `{typography.body-sm}` | 14px | 400 | 20px | 0 | Secondary body. |
-| `{typography.caption-mono}` | 14px | 400 | 20px | 1.4px | Section eyebrow (GeistMono uppercase). |
-| `{typography.caption-mono-sm}` | 12px | 400 | 16px | 1.2px | Small mono labels. |
-| `{typography.button-md}` | 14px | 400 | 20px | 0 | Button label. |
+| Role | Size | Weight | Line Height | Tracking | Font |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Detail / Share Title | `30px` (`text-3xl`) | `400` | `36px` | `-0.025em` | `Inter` |
+| Preview / Auth Title | `24px` (`text-2xl`) | `400` | `32px` | `-0.025em` | `Inter` |
+| Modal Title | `20px` (`text-xl`) | `400` | `28px` | `-0.02em` | `Inter` |
+| Brand Wordmark | `16px` (`text-base`) | `400` | `24px` | `-0.02em` | `Inter` |
+| Body / Runbook Notes | `14px` (`text-sm`) | `400` | `22.75px` (`leading-relaxed`) | `0` | `Inter` |
+| Code Content | `14px` (`text-sm`) | `400` | `24px` (`leading-6`) | `0` | `Geist Mono` |
+| Line Number Gutter | `12px` (`text-xs`) | `400` | `24px` (`leading-6`) | `0` | `Geist Mono` |
+| Section Eyebrow | `12px` (`text-xs`) | `400` | `16px` | `0.1em` (uppercase) | `Geist Mono` |
+| Counters / Breadcrumbs | `11px–12px` | `400` | `16px` | `0.08em` (uppercase) | `Geist Mono` |
+| Button / Pill Labels | `12px–14px` | `400` | `16px–20px` | `0` | `Inter` / `Geist Mono` (tags) |
 
-### Principles
-- **Weight 400 for everything.** The brand never bolds. Negative tracking + size hierarchy do the emphasis work.
-- **Tight negative tracking on display sizes.** Reverting to neutral tracking loses the precision feel.
-- **GeistMono uppercase for eyebrows.** Tracked positively (1.4 px) to make the mono read as a code comment.
+**Principles:**
+- **Weight `400` everywhere.** Avoid `font-medium`, `font-semibold`, and `font-bold`; use size, surface contrast, and negative letter-spacing for hierarchy.
+- **Line-height parity inside `CodeBlock`.** Both the line-number gutter (`text-xs`) and code lines (`text-sm`) use `leading-6` (`24px`) so lines stay pixel-aligned across long snippets.
 
-### Note on Font Substitutes
-universalSans is proprietary. Open-source substitutes:
-- **Display + body** — *Inter* weight 400 with `-0.04em` to `-0.02em` letter-spacing at display sizes comes closest. *Geist* is the second-best option.
-- **Mono** — *Geist Mono* is the documented brand companion; *JetBrains Mono* or *IBM Plex Mono* are alternates.
+---
 
-## Layout
+## Layout, Shapes & Elevation
 
-### Spacing System
-- **Base unit**: 4 px.
-- **Tokens**: `{spacing.xxs}` 2 px · `{spacing.xs}` 4 px · `{spacing.sm}` 8 px · `{spacing.md}` 12 px · `{spacing.lg}` 16 px · `{spacing.xl}` 24 px · `{spacing.2xl}` 32 px · `{spacing.3xl}` 48 px · `{spacing.4xl}` 64 px.
-- **Section padding**: hero / content bands at `{spacing.4xl}` 64 px on desktop.
-- **Card interior padding**: `{spacing.xl}` 24 px.
-
-### Grid & Container
-- Marketing content centres at ~1200 px.
-- Product / announcement card grid: 2-up at desktop, 1-up at mobile.
-
-### Responsive Strategy
-
-#### Breakpoints
-
-| Name | Width | Key Changes |
-|---|---|---|
-| Mobile | < 768px | Hero scales 96 → 48 px; grids 1-up; hamburger nav. |
-| Desktop | ≥ 768px | Full hero + 2-up grids. |
-
-#### Touch Targets
-Buttons render ~32 – 40 px tall (8 vertical padding + 20 line). Mobile inflates touch area to meet WCAG 44 × 44 px.
-
-#### Image Behavior
-The brand uses sparse SVG illustrations for product moments (Grok, Voice, API). No photography on the marketing surface.
-
-## Elevation & Depth
-
-| Level | Treatment | Use |
-|---|---|---|
-| Level 0 — Flat | No shadow, no border. | Default. |
-| Level 1 — Hairline | 1 px solid `{colors.hairline}` border. | Card chrome, button outlines (with translucent white). |
-
-The brand uses no shadows. Hairline borders carry all elevation cues.
-
-## Shapes
+### Spacing & Layout
+- **Base unit:** `4px`.
+- **Dashboard (`/`):** Full-height 3-pane workspace — `SnippetSidebar` (`w-56`, `bg-canvas-rail`) + `SnippetList` (`w-80`, `bg-canvas-rail`) + `SnippetPreview` (`flex-1`, `bg-canvas`, centered `max-w-3xl`).
+- **Detail (`/snippets/[id]`) & Public Share (`/s/[shareId]`):** Single centered column (`max-w-3xl`, `px-4 py-12`).
+- **Responsive breakpoint:** Mobile `< 768px` (`md:` in Tailwind). Standalone and primary action pills/links enforce `min-h-11` (`44px`) tap targets on mobile and reset via `md:min-h-0` on desktop.
 
 ### Border Radius Scale
 
-| Token | Value | Use |
-|---|---|---|
-| `{rounded.none}` | 0px | Full-bleed bands. |
-| `{rounded.sm}` | 8px | Card chrome (the brand's `--radius` value). |
-| `{rounded.pill}` | 9999px | Every button — the brand's universal interactive shape. |
-| `{rounded.full}` | 9999px | Circular icon containers. |
+| Token / Utility | Value | Usage |
+| :--- | :--- | :--- |
+| `rounded-none` | `0px` | Full-bleed rails / sections |
+| `rounded-lg` | `8px` | Cards, modals, inputs, search bar, `CodeBlock`, alert banners |
+| `rounded-full` | `9999px` | Every interactive button, tag pill, language badge, and status dot |
+
+### Elevation
+- **Zero drop shadows.** Never use `shadow-*` utilities.
+- Elevation is expressed strictly through **surface tone progression** (`#0a0a0a` → `#101216` → `#16181d` → `#1d2027`) and **`1px` hairline borders** (`#2c3038` → `#464c59` → `rgba(255, 255, 255, 0.32)`).
+
+---
+
+## Hover, Focus & Selected States
+
+| Element | Default | Hover | Focus / Active / Selected | Disabled |
+| :--- | :--- | :--- | :--- | :--- |
+| **Snippet List Card** | `border-hairline bg-canvas-card/40` | `border-border-hover bg-canvas-soft` | Selected: `border-pill-border border-l-2` + tech `accentBorder` + `bg-canvas-card` | N/A |
+| **Sidebar Language Filter** | `border-transparent text-body-muted` + tech dot | `border-hairline bg-canvas-soft text-ink` | Selected: `tech.activeBadge` | N/A |
+| **Sidebar Tag Pill** | `tech.badge` | `border-ink/60` | Selected: `tech.activeBadge` | N/A |
+| **Text Input / Search / Textarea** | `border-hairline bg-canvas-soft` | `border-border-hover` | `border-sky-400/70 ring-2 ring-sky-400/15` | `opacity-50 cursor-not-allowed` |
+| **Primary White Pill** | `border-primary bg-primary text-on-primary` | `bg-ink-hover` | `active:scale-[0.97]` | `opacity-50 cursor-not-allowed` |
+| **Outline / Semantic Pills** | See `primitives.ts` | Brighter border (`60–80%`) + deeper fill tint | `active:scale-[0.97]` | `opacity-50 cursor-not-allowed` |
+| **Delete Icon Pill** | `border-hairline text-body-muted` | `border-rose-400/70 bg-rose-500/15 text-rose-300` | `active:scale-[0.97]` | `opacity-50 cursor-not-allowed` |
+| **CodeBlock Container** | `border-hairline bg-canvas-card` | `border-border-hover` | N/A | N/A |
+| **CodeBlock Line** | Transparent on `bg-canvas-card` | `bg-white/[0.04]` | N/A | N/A |
+
+---
+
+## Motion & Micro-interactions
+
+Implemented in pure CSS (`apps/web/src/app/globals.css` & `primitives.ts`) with zero third-party animation dependencies:
+
+| Utility / Pattern | Timing & Easing | Usage |
+| :--- | :--- | :--- |
+| `active:scale-[0.97]` (`INTERACTIVE_MOTION`) | `150ms` `transition-all` | Tactile press feedback on all pill buttons (`disabled:active:scale-100`) |
+| `.animate-ds-fade-in` | `150ms ease-out both` | Modal backdrop entrance (`CreateSnippetModal`) |
+| `.animate-ds-scale-in` | `180ms cubic-bezier(0.16, 1, 0.3, 1) both` | Auth card and modal dialog entrance |
+| `.animate-ds-fade-slide-up` | `180ms cubic-bezier(0.16, 1, 0.3, 1) both` | Preview, detail, and public share content entrance on switch/load |
+| `.animate-ds-pop` | `220ms cubic-bezier(0.16, 1, 0.3, 1) both` | Check icon pop-in when `Copy` transitions to `Copied` |
+
+All `@keyframes` utility classes are automatically disabled inside `@media (prefers-reduced-motion: reduce)`.
+
+---
 
 ## Components
 
-### Buttons
+### Pill Button Primitives (`apps/web/src/components/ui/primitives.ts`)
 
-**`button-primary`** — the rare white-filled pill (used on a single Sign Up CTA).
-- Background `{colors.primary}` white, text `{colors.on-primary}` near-black, 1 px solid white border, label `{typography.button-md}`, padding `{spacing.xs} {spacing.md}`, shape `{rounded.pill}` 9999 px.
+Because DevStash does not use `tailwind-merge`, every variant in `PILL_BUTTON_VARIANTS` is kept conflict-free (callers never override padding, font-size, or base colors already set by the variant).
 
-**`button-outline-on-dark`** — the canonical white-outline pill, used for every non-primary CTA.
-- Background `{colors.canvas}` (transparent in practice — `rgba(0,0,0,0)`), text `{colors.ink}` white, 1 px solid `{colors.hairline}` border (translucent white at runtime), same typography / padding scale / shape.
+| Variant | Appearance | Typical Usage |
+| :--- | :--- | :--- |
+| `primary` | White-filled pill (`#ffffff` bg, `#0a0a0a` text) | `Sign In`, `New Snippet`, `Save Snippet`, `Create Snippet` |
+| `outline` | Translucent white outline pill (caller sizes padding/text) | `Cancel`, `Load more` |
+| `outlineSm` / `outlineSmActive` | Compact outline pill (`px-3 py-1.5 text-xs`) | `Clear filters`, `Back to Home` |
+| `outlineMuted` | Muted text outline pill | `Need an account? Register` toggle |
+| `copy` / `copySuccess` | Sky → Emerald pill (`px-3 py-1.5 text-xs`) | `Copy`, `Copy Code`, `Copy as Markdown` |
+| `copyIcon` / `copyIconSuccess` | Sky → Emerald circular icon pill (`p-1.5`) | `CodeBlockCopyButton` (icon-only mode) |
+| `privatePill` / `publicPill` | Violet ↔ Emerald pill (`px-3 py-1.5 text-xs`) | `Private` / `Public` visibility toggle |
+| `pinIdle` / `sunsetActive` | Outline w/ Sunset hover → Sunset Orange active | `Pin` / `Pinned` toggle |
+| `dangerOutline` | Muted rose outline pill | `Retry` inside `role="alert"` banners |
+| `iconOutline` / `iconGhost` | Circular icon pill (`p-1.5`) | `Open snippet detail`, `Sign out` |
+| `dangerIcon` | Hairline icon pill with rose hover fill | `Delete snippet` |
 
-**`button-outline-sm`** — the smaller outline pill used in card-cluster CTAs.
-- Same as `button-outline-on-dark` with tighter padding `{spacing.xs} {spacing.md}`.
+Shared surface constants exported from `primitives.ts`:
+- `CARD_SURFACE_CLASS`: `rounded-lg border border-hairline bg-canvas-card`
+- `INPUT_SURFACE_CLASS`: `rounded-lg border border-hairline bg-canvas-soft ... hover:border-border-hover focus:border-sky-400/70 focus:ring-2 focus:ring-sky-400/15`
+- `EYEBROW_MONO_CLASS`: `font-mono text-xs uppercase tracking-[0.1em] text-body-muted`
+- `ERROR_ALERT_CLASS`: `rounded-lg border border-rose-500/40 bg-rose-950/30 text-rose-200`
 
-### Cards & Containers
+### Pure Composable `CodeBlock` (`apps/web/src/components/ui/CodeBlock.tsx`)
 
-**`card-content`** — the default content card.
-- Background `{colors.canvas-card}` (`#191919`), text `{colors.ink}`, 1 px solid `{colors.hairline}` border, padding `{spacing.xl}`, shape `{rounded.sm}` 8 px.
+Modeled after shadcn/ui's composable `code-block` anatomy with **zero added npm packages**:
 
-**`card-feature-product`** — the product-feature card (Grok / Voice / API).
-- Same chrome as `card-content`. Hosts an SVG illustration + headline + body + outline pill CTA.
+```text
+CodeBlock
+├── CodeBlockHeader
+│   ├── CodeBlockTitle (optional tech color dot + language/line count)
+│   └── CodeBlockActions
+│       └── CodeBlockCopyButton (Sky → Emerald, aria-label="Copy code block")
+├── CodeBlockActions (floating={true}, optional when headerless)
+├── CodeBlockContent (select-none aria-hidden line gutter + pure JSX <pre><code>)
+│   └── CodeBlockLine (min-h-6 leading-6 + subtle hover highlight)
+└── CodeBlockFooter (optional metadata bar)
+```
 
-### Inputs & Forms
+- **Security:** Every line renders strictly as a React text node (never `dangerouslySetInnerHTML`).
+- **Ergonomics:** The line-number gutter uses `select-none` and `aria-hidden="true"` so manual drag-selection copies pure code without line numbers.
+- **Accessible uniqueness:** `CodeBlockCopyButton` defaults to `aria-label="Copy code block"` so it never collides with outer toolbar buttons (`Copy`, `Copy Code`, `Copy as Markdown`).
 
-**`text-input`** — the standard text input on dark.
-- Background `{colors.canvas-soft}`, text `{colors.ink}`, 1 px solid `{colors.hairline}`, body in `{typography.body-md}`, padding `{spacing.md} {spacing.lg}`, shape `{rounded.sm}` 8 px.
+### Cards, Modals & Navigation
+- **Auth & Modal Cards (`AuthForm.tsx`, `CreateSnippetModal.tsx`):** `CARD_SURFACE_CLASS` with `p-6`, `hover:border-border-hover`, `animate-ds-scale-in`, and `INPUT_SURFACE_CLASS` fields.
+- **Sidebar (`SnippetSidebar.tsx`):** `bg-canvas-rail`, white pill `New Snippet`, mono `LANGUAGES` / `TAGS` eyebrows, tech color dots on language filters, tech-colored tag pills, and `iconGhost` `Sign out`.
+- **Snippet List (`SnippetList.tsx`):** `bg-canvas-rail`, search bar with Sky focus ring, hoverable snippet cards with left tech accent border when selected, mono `Showing X of Y` counter, and explicit Loading / Empty / Error+Retry / Load-more Error+Retry states.
 
-### Navigation
-
-**`nav-bar`** — the sticky top nav.
-- Background `{colors.canvas}`, text `{colors.ink}`, padding `{spacing.md} {spacing.xl}`.
-
-**`nav-link`** — link items inside nav.
-- Text `{colors.ink}`, set in `{typography.body-sm}`.
-
-**`footer`** — the footer band.
-- Background `{colors.canvas}`, text `{colors.body}`, padding `{spacing.3xl} {spacing.xl}`. Body in `{typography.body-sm}`.
-
-### Signature Components
-
-**`hero-band`** — the dark hero with massive display headline.
-- Background `{colors.canvas}`, text `{colors.ink}`, padding `{spacing.4xl} {spacing.xl}`. Headline in `{typography.display-xl}` (96 px weight 400 with `-2.4 px` tracking).
-
-**`content-band`** — the standard content section.
-- Background `{colors.canvas}`, text `{colors.ink}`, padding `{spacing.4xl} {spacing.xl}`. Section headline in `{typography.display-md}` preceded by a `{typography.caption-mono}` UPPERCASE GeistMono eyebrow.
-
-**`eyebrow-mono`** — the uppercase tracked GeistMono label above every section headline.
-- Text `{colors.ink}`, set in `{typography.caption-mono}`. The brand's signature label style.
-
-**`divider-hairline`** — the 1 px line between section bands.
-- 1 px solid `{colors.hairline}`.
-
-### Examples (illustrative)
-
-> Auto-derived kit-mirror demonstration surfaces (`scripts/derive-examples-block.mjs`). Each `ex-*` entry references brand-native primitives so downstream consumers (`/preview-design`, `/generate-kit`) re-skin the same 10 surfaces consistently. `TO_FILL` markers indicate missing primitives — resolve in the LLM judgment pass.
-
-**`ex-pricing-tier`** — Default Pricing tier card. Re-uses feature-card chrome with brand canvas-soft surface.
-- Properties: `backgroundColor`, `textColor`, `borderColor`, `rounded`, `padding`
-
-**`ex-pricing-tier-featured`** — Featured/highlighted tier — polarity-flipped surface (dark fill + light text in light mode, light fill + dark text in dark mode).
-- Properties: `backgroundColor`, `textColor`, `rounded`, `padding`
-
-**`ex-product-selector`** — What's Included summary card — re-purposed for SaaS / B2B verticals (NOT a literal product gallery).
-- Properties: `backgroundColor`, `rounded`, `padding`
-
-**`ex-cart-drawer`** — Subscription summary — re-purposed for SaaS / B2B (line items per add-on, not literal cart).
-- Properties: `backgroundColor`, `rounded`, `padding`, `item-divider`
-
-**`ex-app-shell-row`** — Sidebar nav row inside the App Shell example. Active state uses brand primary as the indicator.
-- Properties: `backgroundColor`, `activeIndicator`, `rounded`, `padding`
-
-**`ex-data-table-cell`** — Default data-table th + td chrome. Header uses mono-caps eyebrow typography; body uses body-sm.
-- Properties: `headerBackground`, `headerTypography`, `bodyTypography`, `cellPadding`, `rowBorder`
-
-**`ex-auth-form-card`** — Sign-in / sign-up card. Re-uses feature-card chrome with text-input primitives inside.
-- Properties: `backgroundColor`, `rounded`, `padding`
-
-**`ex-modal-card`** — Modal dialog surface — same chrome as feature-card with elevated shadow.
-- Properties: `backgroundColor`, `rounded`, `padding`
-
-**`ex-empty-state-card`** — Empty-state illustration frame.
-- Properties: `backgroundColor`, `rounded`, `padding`, `captionTypography`
-
-**`ex-toast`** — Toast notification surface — feature-card shape + medium shadow.
-- Properties: `backgroundColor`, `rounded`, `padding`, `typography`
-
+---
 
 ## Do's and Don'ts
 
 ### Do
-- Reserve `{colors.canvas}` (`#0a0a0a`) as the only page surface. The brand is dark-canvas only.
-- Set hero headlines in `{typography.display-xl}` Universal Sans weight 400 with `-2.4 px` tracking. The precision IS the voice.
-- Use `{rounded.pill}` 9999 px on every interactive element. The pill is the brand.
-- Pair Universal Sans (sentence-case) with GeistMono UPPERCASE (eyebrows, labels, metric counters).
-- Use white-translucent borders for outline buttons — the brand never uses solid white borders on its outline pill.
+- Keep DevStash dark-canvas-only using the layered `#0a0a0a` → `#101216` → `#16181d` → `#1d2027` surface stack and `#2c3038` / `#464c59` hairline borders.
+- Use `Inter` weight `400` with negative tracking on headings and `Geist Mono` uppercase tracked labels for eyebrows, counters, and code.
+- Use `rounded-full` pills via `pillButtonClass(...)` without overriding utilities already defined by the chosen variant.
+- Reserve distinct semantic colors consistently: Sky→Emerald for `Copy`, Violet↔Emerald for `Private`/`Public`, Sunset Orange `#ff7a17` for `Pinned`, muted rose for Error/Delete.
+- Use `getTechColor(name)` (static Tailwind classes only) for all language and tag colors.
+- Render all user-supplied snippet content inside `CodeBlock` or JSX as plain text nodes, honoring `prefers-reduced-motion: reduce`.
 
 ### Don't
-- Don't introduce a light-mode counterpart. xAI is dark-canvas only.
-- Don't bold display headlines. Weight 400 is the entire scale.
-- Don't use filled buttons broadly. The brand uses outline pills almost exclusively; one Sign Up white-filled pill is the rare exception.
-- Don't drop a drop-shadow on cards. Hairline borders carry elevation.
-- Don't substitute Universal Sans with a generic geometric sans without adjusting letter-spacing. The negative tracking is part of the brand.
+- Don't introduce a light mode or reintroduce legacy `indigo-*`, `#0b0d12`, `#0f1117`, or `#11141c` surfaces.
+- Don't bold headings (`font-medium`, `font-semibold`, `font-bold`).
+- Don't add `shadow-*` drop shadows to cards, modals, or buttons — use surface contrast and borders instead.
+- Don't pass conflicting Tailwind utilities to `pillButtonClass(...)` (add a focused variant in `primitives.ts` instead).
+- Don't construct dynamic Tailwind class names like `` `text-${color}-300` `` — always use static strings so Tailwind CSS v4 includes them.
+- Don't install heavy syntax-highlighting or animation packages when pure `CodeBlock` and CSS `@keyframes` already cover the need.
+- Don't use `dangerouslySetInnerHTML` for snippet content, notes, titles, or tags.
