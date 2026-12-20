@@ -42,5 +42,14 @@ export function useCopyToClipboard(fallbackError = "Failed to copy snippet to cl
     [fallbackError]
   );
 
-  return { copied, copyError, copy };
+  const reset = useCallback(() => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    setCopied(false);
+    setCopyError(null);
+  }, []);
+
+  return { copied, copyError, copy, reset };
 }

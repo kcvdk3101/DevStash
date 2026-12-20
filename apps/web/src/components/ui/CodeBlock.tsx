@@ -1,9 +1,11 @@
 "use client";
 
 import { Check, Copy } from "lucide-react";
+import { Highlight } from "prism-react-renderer";
 import type { ReactNode } from "react";
 import { pillButtonClass } from "@/components/ui/primitives";
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
+import { DEVSTASH_PRISM_THEME, normalizeSyntaxLanguage } from "@/lib/syntax";
 import { getTechColor } from "@/lib/techColors";
 
 export interface CodeBlockProps {
@@ -152,19 +154,22 @@ export function CodeBlockLine({ children, className = "" }: CodeBlockLineProps) 
 
 export interface CodeBlockContentProps {
   code: string;
+  language?: string;
   showLineNumbers?: boolean;
   className?: string;
 }
 
 /**
- * Scrollable code viewport rendering pure JSX text lines and an unselectable line-number gutter.
+ * Scrollable code viewport rendering pure JSX syntax-highlighted tokens and an unselectable line-number gutter.
  */
 export function CodeBlockContent({
   code,
+  language,
   showLineNumbers = true,
   className = "",
 }: CodeBlockContentProps) {
   const lines = code.split("\n");
+  const resolvedLanguage = normalizeSyntaxLanguage(language);
 
   return (
     <div className={`overflow-x-auto ${className}`}>
@@ -182,11 +187,39 @@ export function CodeBlockContent({
           </div>
         )}
         <pre className="flex-1 py-4 font-mono text-sm leading-6 text-ink">
-          <code>
-            {lines.map((line, index) => (
-              <CodeBlockLine key={`code-${index + 1}`}>{line}</CodeBlockLine>
-            ))}
-          </code>
+          {resolvedLanguage ? (
+            <Highlight theme={DEVSTASH_PRISM_THEME} code={code} language={resolvedLanguage}>
+              {({ tokens, getTokenProps }) => (
+                <code>
+                  {tokens.map((lineTokens, lineIndex) => (
+                    <CodeBlockLine key={`code-${lineIndex + 1}`}>
+                      {lineTokens.map((token, tokenIndex) => {
+                        if (token.empty) {
+                          return null;
+                        }
+                        const tokenProps = getTokenProps({ token });
+                        return (
+                          <span
+                            key={`tok-${lineIndex}-${tokenIndex}`}
+                            className={tokenProps.className}
+                            style={tokenProps.style}
+                          >
+                            {tokenProps.children}
+                          </span>
+                        );
+                      })}
+                    </CodeBlockLine>
+                  ))}
+                </code>
+              )}
+            </Highlight>
+          ) : (
+            <code>
+              {lines.map((line, index) => (
+                <CodeBlockLine key={`code-${index + 1}`}>{line}</CodeBlockLine>
+              ))}
+            </code>
+          )}
         </pre>
       </div>
     </div>

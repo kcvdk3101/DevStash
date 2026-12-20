@@ -197,7 +197,7 @@ export function SnippetDetailView({
             <CodeBlockCopyButton value={snippet.content} />
           </CodeBlockActions>
         </CodeBlockHeader>
-        <CodeBlockContent code={snippet.content} />
+        <CodeBlockContent code={snippet.content} language={snippet.language} />
       </CodeBlock>
 
       {snippet.notes && (

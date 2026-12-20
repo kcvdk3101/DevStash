@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { AuthForm } from "@/components/AuthForm";
+import { CommandPalette } from "@/components/CommandPalette";
 import { CreateSnippetModal } from "@/components/CreateSnippetModal";
 import { SnippetList } from "@/components/SnippetList";
 import { SnippetPreview } from "@/components/SnippetPreview";
@@ -26,6 +27,7 @@ export default function HomePage() {
     selected,
     selectedId,
     selectSnippet,
+    selectSnippetItem,
     query,
     setQuery,
     langFilter,
@@ -126,6 +128,11 @@ export default function HomePage() {
         saving={creating}
         onClose={() => setModalOpen(false)}
         onCreate={createSnippet}
+      />
+
+      <CommandPalette
+        enabled={Boolean(user) && !modalOpen}
+        onSelectSnippet={selectSnippetItem}
       />
     </div>
   );

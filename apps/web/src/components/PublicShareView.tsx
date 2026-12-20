@@ -113,7 +113,7 @@ export function PublicShareView({ snippet, loading, error, onRetry }: PublicShar
             <CodeBlockCopyButton value={snippet.content} />
           </CodeBlockActions>
         </CodeBlockHeader>
-        <CodeBlockContent code={snippet.content} />
+        <CodeBlockContent code={snippet.content} language={snippet.language} />
       </CodeBlock>
       {snippet.notes && (
         <div
