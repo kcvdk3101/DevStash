@@ -1,12 +1,14 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
+import { CommandPalette } from "@/components/CommandPalette";
 import { SnippetDetailView } from "@/components/SnippetDetailView";
 import { api } from "@/lib/api";
 import { snippetKeys } from "@/lib/queryKeys";
 
 export default function SnippetDetailPage() {
+  const router = useRouter();
   const params = useParams<{ id: string }>();
   const snippetId = params?.id ?? "";
 
@@ -26,15 +28,23 @@ export default function SnippetDetailPage() {
       : null;
 
   return (
-    <SnippetDetailView
-      snippet={snippetId ? (snippetQuery.data ?? null) : null}
-      loading={loading}
-      error={error}
-      onRetry={() => {
-        if (snippetId) {
-          void snippetQuery.refetch();
-        }
-      }}
-    />
+    <>
+      <SnippetDetailView
+        snippet={snippetId ? (snippetQuery.data ?? null) : null}
+        loading={loading}
+        error={error}
+        onRetry={() => {
+          if (snippetId) {
+            void snippetQuery.refetch();
+          }
+        }}
+      />
+      <CommandPalette
+        enabled={Boolean(snippetQuery.data)}
+        onSelectSnippet={(selected) => {
+          router.push(`/snippets/${encodeURIComponent(selected.id)}`);
+        }}
+      />
+    </>
   );
 }

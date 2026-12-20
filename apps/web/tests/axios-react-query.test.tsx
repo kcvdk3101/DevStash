@@ -8,9 +8,11 @@ import { authKeys, snippetKeys } from "@/lib/queryKeys";
 import { createTestQueryClient, renderWithQueryClient } from "./test-utils";
 
 let activeSnippetId = "snip_1";
+const pushMock = vi.fn();
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ id: activeSnippetId }),
+  useRouter: () => ({ push: pushMock }),
 }));
 
 const mockUser: User = {
@@ -201,5 +203,48 @@ describe("Axios gateway & TanStack React Query integration (AC-2..AC-8)", () => 
     await waitFor(() => {
       expect(screen.getByRole("alert").textContent).toContain("Missing snippet id.");
     });
+  });
+
+  it("navigates via router.push when selecting a snippet from Cmd+K on SnippetDetailPage", async () => {
+    activeSnippetId = "snip_1";
+    pushMock.mockReset();
+    const secondSnippet: Snippet = {
+      ...sampleSnippet,
+      id: "snip_2",
+      title: "Second Snippet",
+    };
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/api/snippets/snip_1")) {
+          return new Response(JSON.stringify({ snippet: sampleSnippet }), { status: 200 });
+        }
+        if (url.includes("/api/snippets")) {
+          return new Response(JSON.stringify({ items: [secondSnippet], total: 1 }), {
+            status: 200,
+          });
+        }
+        return new Response(null, { status: 404 });
+      })
+    );
+
+    renderWithQueryClient(<SnippetDetailPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Query Cache Guard")).toBeTruthy();
+    });
+
+    fireEvent.keyDown(window, { key: "k", metaKey: true });
+
+    await waitFor(() => {
+      expect(screen.getByRole("option")).toBeTruthy();
+    });
+
+    const input = screen.getByRole("textbox", { name: "Search snippets" });
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    expect(pushMock).toHaveBeenCalledWith("/snippets/snip_2");
   });
 });

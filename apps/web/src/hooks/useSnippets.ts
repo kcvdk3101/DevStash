@@ -78,6 +78,7 @@ function replaceSnippetInInfiniteCache(
 export function useSnippets(enabled: boolean) {
   const queryClient = useQueryClient();
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedOverride, setSelectedOverride] = useState<Snippet | null>(null);
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [langFilter, setLangFilter] = useState("");
@@ -95,6 +96,7 @@ export function useSnippets(enabled: boolean) {
   useEffect(() => {
     if (!enabled) {
       setSelectedId(null);
+      setSelectedOverride(null);
       setQuery("");
       setDebouncedQuery("");
       setLangFilter("");
@@ -144,15 +146,20 @@ export function useSnippets(enabled: boolean) {
 
   useEffect(() => {
     if (!enabled) return;
-    setSelectedId((prev) =>
-      prev && snippets.some((s) => s.id === prev) ? prev : (snippets[0]?.id ?? null)
-    );
-  }, [enabled, snippets]);
+    setSelectedId((prev) => {
+      if (prev && (snippets.some((s) => s.id === prev) || selectedOverride?.id === prev)) {
+        return prev;
+      }
+      return snippets[0]?.id ?? null;
+    });
+  }, [enabled, snippets, selectedOverride]);
 
   const allTags = useMemo(() => extractUniqueTags(snippets), [snippets]);
   const selected = useMemo(
-    () => snippets.find((s) => s.id === selectedId) ?? null,
-    [snippets, selectedId]
+    () =>
+      snippets.find((s) => s.id === selectedId) ??
+      (selectedOverride?.id === selectedId ? selectedOverride : null),
+    [snippets, selectedId, selectedOverride]
   );
   const hasActiveFilters = Boolean(query || langFilter || tagFilter);
 
@@ -164,7 +171,14 @@ export function useSnippets(enabled: boolean) {
   }, []);
 
   const selectSnippet = useCallback((id: string) => {
+    setSelectedOverride(null);
     setSelectedId(id);
+    setActionError(null);
+  }, []);
+
+  const selectSnippetItem = useCallback((snippet: Snippet) => {
+    setSelectedOverride(snippet);
+    setSelectedId(snippet.id);
     setActionError(null);
   }, []);
 
@@ -172,6 +186,8 @@ export function useSnippets(enabled: boolean) {
     mutationFn: (payload: CreateSnippetPayload) => api.createSnippet(payload),
     onSuccess: async ({ snippet }) => {
       await queryClient.invalidateQueries({ queryKey: snippetKeys.lists() });
+      void queryClient.invalidateQueries({ queryKey: snippetKeys.palettes() });
+      setSelectedOverride(null);
       setSelectedId(snippet.id);
     },
   });
@@ -184,6 +200,8 @@ export function useSnippets(enabled: boolean) {
         { queryKey: snippetKeys.lists() },
         (prev) => replaceSnippetInInfiniteCache(prev, updated, true)
       );
+      setSelectedOverride((prev) => (prev?.id === updated.id ? updated : prev));
+      void queryClient.invalidateQueries({ queryKey: snippetKeys.palettes() });
       void queryClient.invalidateQueries({ queryKey: snippetKeys.detail(updated.id) });
     },
   });
@@ -196,6 +214,8 @@ export function useSnippets(enabled: boolean) {
         { queryKey: snippetKeys.lists() },
         (prev) => replaceSnippetInInfiniteCache(prev, updated, false)
       );
+      setSelectedOverride((prev) => (prev?.id === updated.id ? updated : prev));
+      void queryClient.invalidateQueries({ queryKey: snippetKeys.palettes() });
       void queryClient.invalidateQueries({ queryKey: snippetKeys.detail(updated.id) });
       const shareId = updated.shareId ?? originalSnippet.shareId;
       if (shareId) {
@@ -208,7 +228,9 @@ export function useSnippets(enabled: boolean) {
     mutationFn: (id: string) => api.deleteSnippet(id),
     onSuccess: async (_data, id) => {
       queryClient.removeQueries({ queryKey: snippetKeys.detail(id) });
+      setSelectedOverride((prev) => (prev?.id === id ? null : prev));
       await queryClient.invalidateQueries({ queryKey: snippetKeys.lists() });
+      void queryClient.invalidateQueries({ queryKey: snippetKeys.palettes() });
     },
   });
 
@@ -309,6 +331,7 @@ export function useSnippets(enabled: boolean) {
     selected,
     selectedId,
     selectSnippet,
+    selectSnippetItem,
     query,
     setQuery,
     langFilter,

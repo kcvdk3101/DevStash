@@ -71,7 +71,7 @@ describe("SnippetDetailView", () => {
   });
 
   it("renders snippet details including tags, code, and notes", () => {
-    render(
+    const { container } = render(
       <SnippetDetailView
         snippet={sampleSnippet}
         loading={false}
@@ -84,7 +84,7 @@ describe("SnippetDetailView", () => {
     expect(screen.getByText("typescript")).toBeTruthy();
     expect(screen.getByText("#ts")).toBeTruthy();
     expect(screen.getByText("#http")).toBeTruthy();
-    expect(screen.getByText("const answer = 42;")).toBeTruthy();
+    expect(container.querySelector("code")?.textContent).toContain("const answer = 42;");
     expect(screen.getByText("Use for strict API calls.")).toBeTruthy();
   });
 
