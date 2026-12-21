@@ -9,7 +9,7 @@ import {
 } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, type Snippet, type SnippetListResponse } from "@/lib/api";
-import { snippetKeys, type SnippetListFilters } from "@/lib/queryKeys";
+import { collectionKeys, snippetKeys, type SnippetListFilters } from "@/lib/queryKeys";
 import { extractUniqueTags, sortSnippets } from "@/lib/snippets";
 
 const SEARCH_DEBOUNCE_MS = 250;
@@ -20,6 +20,7 @@ export interface CreateSnippetPayload {
   content: string;
   notes?: string;
   tags?: string[];
+  collectionId?: string | null;
 }
 
 type InfiniteSnippetList = InfiniteData<SnippetListResponse, string | undefined>;
@@ -83,6 +84,7 @@ export function useSnippets(enabled: boolean) {
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [langFilter, setLangFilter] = useState("");
   const [tagFilter, setTagFilter] = useState("");
+  const [collectionFilter, setCollectionFilter] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -101,6 +103,7 @@ export function useSnippets(enabled: boolean) {
       setDebouncedQuery("");
       setLangFilter("");
       setTagFilter("");
+      setCollectionFilter("");
       setActionError(null);
     }
   }, [enabled]);
@@ -110,8 +113,9 @@ export function useSnippets(enabled: boolean) {
       q: debouncedQuery || undefined,
       lang: langFilter || undefined,
       tag: tagFilter || undefined,
+      collectionId: collectionFilter || undefined,
     }),
-    [debouncedQuery, langFilter, tagFilter]
+    [debouncedQuery, langFilter, tagFilter, collectionFilter]
   );
 
   const snippetsQuery = useInfiniteQuery({
@@ -161,13 +165,14 @@ export function useSnippets(enabled: boolean) {
       (selectedOverride?.id === selectedId ? selectedOverride : null),
     [snippets, selectedId, selectedOverride]
   );
-  const hasActiveFilters = Boolean(query || langFilter || tagFilter);
+  const hasActiveFilters = Boolean(query || langFilter || tagFilter || collectionFilter);
 
   const clearFilters = useCallback(() => {
     setQuery("");
     setDebouncedQuery("");
     setLangFilter("");
     setTagFilter("");
+    setCollectionFilter("");
   }, []);
 
   const selectSnippet = useCallback((id: string) => {
@@ -182,11 +187,18 @@ export function useSnippets(enabled: boolean) {
     setActionError(null);
   }, []);
 
+  const clearDeletedCollection = useCallback((collectionId: string) => {
+    setSelectedOverride((prev) =>
+      prev?.collectionId === collectionId ? { ...prev, collectionId: null } : prev
+    );
+  }, []);
+
   const createMutation = useMutation({
     mutationFn: (payload: CreateSnippetPayload) => api.createSnippet(payload),
     onSuccess: async ({ snippet }) => {
       await queryClient.invalidateQueries({ queryKey: snippetKeys.lists() });
       void queryClient.invalidateQueries({ queryKey: snippetKeys.palettes() });
+      void queryClient.invalidateQueries({ queryKey: collectionKeys.lists() });
       setSelectedOverride(null);
       setSelectedId(snippet.id);
     },
@@ -231,6 +243,23 @@ export function useSnippets(enabled: boolean) {
       setSelectedOverride((prev) => (prev?.id === id ? null : prev));
       await queryClient.invalidateQueries({ queryKey: snippetKeys.lists() });
       void queryClient.invalidateQueries({ queryKey: snippetKeys.palettes() });
+      void queryClient.invalidateQueries({ queryKey: collectionKeys.lists() });
+    },
+  });
+
+  const moveCollectionMutation = useMutation({
+    mutationFn: ({ id, collectionId }: { id: string; collectionId: string | null }) =>
+      api.updateSnippet(id, { collectionId }),
+    onSuccess: ({ snippet: updated }) => {
+      queryClient.setQueriesData<InfiniteSnippetList>(
+        { queryKey: snippetKeys.lists() },
+        (prev) => replaceSnippetInInfiniteCache(prev, updated, false)
+      );
+      setSelectedOverride((prev) => (prev?.id === updated.id ? updated : prev));
+      void queryClient.invalidateQueries({ queryKey: snippetKeys.lists() });
+      void queryClient.invalidateQueries({ queryKey: snippetKeys.palettes() });
+      void queryClient.invalidateQueries({ queryKey: snippetKeys.detail(updated.id) });
+      void queryClient.invalidateQueries({ queryKey: collectionKeys.lists() });
     },
   });
 
@@ -287,6 +316,20 @@ export function useSnippets(enabled: boolean) {
     [deleteMutation]
   );
 
+  const moveSnippetCollection = useCallback(
+    async (snippet: Snippet, collectionId: string | null) => {
+      if (moveCollectionMutation.isPending) return;
+
+      setActionError(null);
+      try {
+        await moveCollectionMutation.mutateAsync({ id: snippet.id, collectionId });
+      } catch (err) {
+        setActionError(err instanceof Error ? err.message : "Failed to move snippet");
+      }
+    },
+    [moveCollectionMutation]
+  );
+
   const retry = useCallback(() => {
     if (!enabled) return Promise.resolve();
     return snippetsQuery.refetch();
@@ -332,12 +375,15 @@ export function useSnippets(enabled: boolean) {
     selectedId,
     selectSnippet,
     selectSnippetItem,
+    clearDeletedCollection,
     query,
     setQuery,
     langFilter,
     setLangFilter,
     tagFilter,
     setTagFilter,
+    collectionFilter,
+    setCollectionFilter,
     hasActiveFilters,
     clearFilters,
     allTags,
@@ -351,6 +397,9 @@ export function useSnippets(enabled: boolean) {
     pinningId: pinMutation.isPending ? pinMutation.variables.id : null,
     sharingId: shareMutation.isPending ? shareMutation.variables.id : null,
     deletingId: deleteMutation.isPending ? deleteMutation.variables : null,
+    movingCollectionId: moveCollectionMutation.isPending
+      ? moveCollectionMutation.variables.id
+      : null,
     actionError,
     retry,
     loadMore,
@@ -358,5 +407,6 @@ export function useSnippets(enabled: boolean) {
     togglePin,
     toggleShare,
     deleteSnippet,
+    moveSnippetCollection,
   };
 }

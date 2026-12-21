@@ -49,6 +49,9 @@ function stubDashboardFetch(
     if (url.endsWith("/api/auth/me")) {
       return new Response(JSON.stringify({ user: mockUser }), { status: 200 });
     }
+    if (url.includes("/api/collections")) {
+      return new Response(JSON.stringify({ items: [] }), { status: 200 });
+    }
 
     if (url.includes("/api/snippets?") || url.endsWith("/api/snippets")) {
       if (!init?.method || init.method === "GET") {

@@ -1,6 +1,6 @@
 # Feature Spec: Collections / Folders & Professional `README.md` Refresh
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Author:** Khoi Vuong
 - **Date:** 2026-12-20
 - **GitHub Issue:** [#48](https://github.com/kcvdk3101/DevStash/issues/48) (DevStash Project #8)
@@ -81,16 +81,13 @@ All `/api/collections` routes require authentication (`requireAuth` with `req.us
 - Update `CreateSnippetModal.tsx` and `SnippetPreview.tsx`: add a collection `<select>` (Uncategorized + user collections) to assign or move snippets; sync Sidebar counts automatically via React Query.
 
 ### `README.md` Refresh Specification (PR 2)
-Rewrite root [README.md](file:///Users/KhoiVuong/Projects/DevStash/README.md) with a clean, portfolio-grade structure across **6 sections**:
-1. **Hero Header & Badges:** Project name, concise 1-line value proposition, Live Demo link, and badges matching actual repo versions (GitHub Actions CI, Next.js 16, Express 5, Prisma 7, PostgreSQL 16, TypeScript 7).
-2. **Key Features (Grouped):**
-   - *Organization:* Collections / Folders (`onDelete: SetNull`), Tags, Pinning.
-   - *Developer UX:* Pure-JSX Syntax Highlighting (`prism-react-renderer`), `Cmd/Ctrl + K` Command Palette, Cursor Pagination + Infinite Scroll + Debounced Live Search, Dark Design System (`DESIGN.md`).
-   - *Security & Sharing:* `HttpOnly` JWT Cookie Auth, Public Read-Only Share (`/s/[shareId]`), Ownership & Zod boundary validation.
-3. **Screenshots:** Existing Dashboard and Auth previews presented cleanly.
-4. **System Architecture & Tech Stack:** Mermaid data-flow diagram (`Next.js 16 App Router -> /api/* proxy -> Express 5 + Zod -> Prisma 7 -> PostgreSQL 16`) + Tech Stack table matching actual package versions (`Next.js 16.5`, `React 19`, `Express 5.3`, `Prisma 7.10`, `PostgreSQL 16`, `TypeScript 7.0`, `Vitest 5`, `TanStack React Query 5`).
-5. **API Reference Summary & Spec-Driven 3-Agent SDLC Workflow:** Concise table of endpoint groups (`/api/health`, `/api/auth/*`, `/api/snippets/*`, `/api/collections/*`, `/api/public/:shareId`) and summary of `BA -> Build -> Test` pipeline, lifecycle hooks, and modular skills.
-6. **Quick Start & Verification:** Clean local setup steps, key environment variables summary, and verification commands (`pnpm lint && pnpm typecheck && pnpm test && pnpm build`).
+Rewrite root [README.md](file:///Users/KhoiVuong/Projects/DevStash/README.md) with a clean, streamlined structure:
+1. **Hero Header & Badges:** Project name, concise 1-line tagline, Live Demo link, and badges matching actual repo versions (GitHub Actions CI, Next.js 16.5, React 19, Express 5.3, Prisma 7.10, PostgreSQL 16, TypeScript 7.0).
+2. **Screenshots:** Dashboard and Authentication previews (`docs/assets/`).
+3. **System Architecture:** Custom vector SVG diagram (`docs/assets/devstash-architecture.svg`, `Next.js 16.5 App Router -> /api/* proxy -> Express 5.3 + Zod -> Prisma 7.10 -> PostgreSQL 16`) styled with `DESIGN.md` tokens, centered reliably on GitHub and local Markdown previews.
+4. **Tech Stack:** Clean 2-column table (`Layer` | `Technology`, without Version or Role columns).
+5. **Agentic Engineering Pipeline:** 3-Agent `BA -> Build -> Test` pipeline, `CI Gate`, and Workspace Structure overview.
+6. **Quick Start & Verification:** Clean local setup steps, key environment variables summary, production `db:migrate:deploy` note, and verification commands (`pnpm lint && pnpm typecheck && pnpm test && pnpm build`).
 
 ## 5. Acceptance Criteria
 
@@ -127,7 +124,7 @@ Rewrite root [README.md](file:///Users/KhoiVuong/Projects/DevStash/README.md) wi
 - **AC-6 (Professional `README.md` Refresh):**
   - **Given** DevStash includes Collections, Design System, Syntax Highlighting, `Cmd+K` Command Palette, and Cursor Pagination
   - **When** a developer opens the root `README.md`
-  - **Then** it accurately reflects the current package versions (`Next.js 16.5`, `Express 5.3`, `Prisma 7.10`, `TypeScript 7.0`, `Vitest 5`) and includes all 6 planned sections (Hero & Badges, Key Features, Screenshots, Mermaid Architecture + Tech Stack table, API Reference summary + 3-Agent SDLC workflow, and Quick Start & Verification commands).
+  - **Then** it accurately reflects the current stack badges (`Next.js 16.5`, `React 19`, `Express 5.3`, `Prisma 7.10`, `PostgreSQL 16`, `TypeScript 7.0`) and includes the streamlined sections: Hero & Badges, Screenshots (horizontal 3-column row), System Architecture (`docs/assets/devstash-architecture.svg`), Tech Stack (`Layer` | `Technology` only), Agentic Engineering Pipeline, and Quick Start & Verification commands.
 
 - **AC-7 (Quality Gate across both PRs):**
   - **Given** either PR 1 (Backend) or PR 2 (UI + Docs) is complete

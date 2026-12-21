@@ -7,12 +7,14 @@ import {
   pillButtonClass,
 } from "@/components/ui/primitives";
 import type { CreateSnippetPayload } from "@/hooks/useSnippets";
-import type { Snippet } from "@/lib/api";
+import type { Collection, Snippet } from "@/lib/api";
 import { LANGUAGES, parseTagInput } from "@/lib/snippets";
 
 export interface CreateSnippetModalProps {
   open: boolean;
   saving: boolean;
+  collections?: Collection[];
+  defaultCollectionId?: string | null;
   onClose: () => void;
   onCreate: (payload: CreateSnippetPayload) => Promise<Snippet | null>;
 }
@@ -20,13 +22,27 @@ export interface CreateSnippetModalProps {
 /**
  * Render the New Snippet modal with colocated form state and double-submit prevention.
  */
-export function CreateSnippetModal({ open, saving, onClose, onCreate }: CreateSnippetModalProps) {
+export function CreateSnippetModal({
+  open,
+  saving,
+  collections,
+  defaultCollectionId = null,
+  onClose,
+  onCreate,
+}: CreateSnippetModalProps) {
   const [title, setTitle] = useState("");
   const [language, setLanguage] = useState<string>("typescript");
+  const [collectionId, setCollectionId] = useState<string>(defaultCollectionId ?? "");
   const [content, setContent] = useState("");
   const [notes, setNotes] = useState("");
   const [tags, setTags] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (open) {
+      setCollectionId(defaultCollectionId ?? "");
+    }
+  }, [open, defaultCollectionId]);
 
   const handleClose = useCallback(() => {
     if (saving) return;
@@ -54,6 +70,7 @@ export function CreateSnippetModal({ open, saving, onClose, onCreate }: CreateSn
   function resetForm() {
     setTitle("");
     setLanguage("typescript");
+    setCollectionId("");
     setContent("");
     setNotes("");
     setTags("");
@@ -72,6 +89,7 @@ export function CreateSnippetModal({ open, saving, onClose, onCreate }: CreateSn
         content,
         notes,
         tags: parseTagInput(tags),
+        ...(collections !== undefined ? { collectionId: collectionId || null } : {}),
       });
       if (created) {
         resetForm();
@@ -124,6 +142,22 @@ export function CreateSnippetModal({ open, saving, onClose, onCreate }: CreateSn
                 </option>
               ))}
             </select>
+            {collections !== undefined && (
+              <select
+                aria-label="Collection"
+                value={collectionId}
+                onChange={(e) => setCollectionId(e.target.value)}
+                disabled={saving}
+                className={`max-w-44 px-3 py-2 ${INPUT_SURFACE_CLASS}`}
+              >
+                <option value="">Uncategorized</option>
+                {collections.map((col) => (
+                  <option key={col.id} value={col.id}>
+                    {col.name}
+                  </option>
+                ))}
+              </select>
+            )}
             <input
               type="text"
               aria-label="Tags"

@@ -67,6 +67,9 @@ describe("Infinite pagination, smooth live search & IntersectionObserver (AC-3..
         if (url.endsWith("/api/auth/me")) {
           return new Response(JSON.stringify({ user: mockUser }), { status: 200 });
         }
+        if (url.includes("/api/collections")) {
+          return new Response(JSON.stringify({ items: [] }), { status: 200 });
+        }
         if (url.includes("cursor=s2")) {
           return page2Deferred.promise;
         }
@@ -125,6 +128,9 @@ describe("Infinite pagination, smooth live search & IntersectionObserver (AC-3..
         const url = typeof input === "string" ? input : input.toString();
         if (url.endsWith("/api/auth/me")) {
           return new Response(JSON.stringify({ user: mockUser }), { status: 200 });
+        }
+        if (url.includes("/api/collections")) {
+          return new Response(JSON.stringify({ items: [] }), { status: 200 });
         }
         if (url.includes("q=third")) {
           return searchDeferred.promise;
@@ -186,6 +192,9 @@ describe("Infinite pagination, smooth live search & IntersectionObserver (AC-3..
         if (url.endsWith("/api/auth/me")) {
           return new Response(JSON.stringify({ user: mockUser }), { status: 200 });
         }
+        if (url.includes("/api/collections")) {
+          return new Response(JSON.stringify({ items: [] }), { status: 200 });
+        }
         if (url.includes("cursor=s2")) {
           page2Attempts += 1;
           if (page2Attempts === 1) {
@@ -242,6 +251,9 @@ describe("Infinite pagination, smooth live search & IntersectionObserver (AC-3..
         const url = typeof input === "string" ? input : input.toString();
         if (url.endsWith("/api/auth/me")) {
           return new Response(JSON.stringify({ user: mockUser }), { status: 200 });
+        }
+        if (url.includes("/api/collections")) {
+          return new Response(JSON.stringify({ items: [] }), { status: 200 });
         }
         if (url.includes("cursor=s2") && (!init?.method || init.method === "GET")) {
           listGetCalls += 1;
@@ -327,6 +339,9 @@ describe("Infinite pagination, smooth live search & IntersectionObserver (AC-3..
         if (url.endsWith("/api/auth/me")) {
           return new Response(JSON.stringify({ user: mockUser }), { status: 200 });
         }
+        if (url.includes("/api/collections")) {
+          return new Response(JSON.stringify({ items: [] }), { status: 200 });
+        }
         if (url.includes("cursor=s2")) {
           return new Response(
             JSON.stringify({ items: [s3], total: 3, nextCursor: null, hasMore: false }),
@@ -383,6 +398,9 @@ describe("Infinite pagination, smooth live search & IntersectionObserver (AC-3..
         }
         if (url.endsWith("/api/auth/me")) {
           return new Response(JSON.stringify({ user: mockUser }), { status: 200 });
+        }
+        if (url.includes("/api/collections")) {
+          return new Response(JSON.stringify({ items: [] }), { status: 200 });
         }
         if (url.includes("cursor=s1")) {
           return new Response(
@@ -441,6 +459,9 @@ describe("Infinite pagination, smooth live search & IntersectionObserver (AC-3..
         const url = typeof input === "string" ? input : input.toString();
         if (url.endsWith("/api/auth/me")) {
           return new Response(JSON.stringify({ user: mockUser }), { status: 200 });
+        }
+        if (url.includes("/api/collections")) {
+          return new Response(JSON.stringify({ items: [] }), { status: 200 });
         }
         if (url.includes("cursor=s2") && (!init?.method || init.method === "GET")) {
           listGetCalls += 1;
