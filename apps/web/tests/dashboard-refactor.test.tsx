@@ -50,6 +50,9 @@ describe("HomePage refactored flows (AC-1..AC-7)", () => {
         if (url.endsWith("/api/auth/me")) {
           return new Response(JSON.stringify({ user: mockUser }), { status: 200 });
         }
+        if (url.includes("/api/collections")) {
+          return new Response(JSON.stringify({ items: [] }), { status: 200 });
+        }
         if (url.includes("/api/snippets")) {
           listAttempts += 1;
           if (listAttempts === 1) {
@@ -91,6 +94,9 @@ describe("HomePage refactored flows (AC-1..AC-7)", () => {
         const url = typeof input === "string" ? input : input.toString();
         if (url.endsWith("/api/auth/me")) {
           return new Response(JSON.stringify({ user: mockUser }), { status: 200 });
+        }
+        if (url.includes("/api/collections")) {
+          return new Response(JSON.stringify({ items: [] }), { status: 200 });
         }
         if (url.includes("/api/snippets") && (!init?.method || init.method === "GET")) {
           return new Response(
@@ -167,6 +173,9 @@ describe("HomePage refactored flows (AC-1..AC-7)", () => {
         if (url.endsWith("/api/auth/me")) {
           return new Response(JSON.stringify({ user: mockUser }), { status: 200 });
         }
+        if (url.includes("/api/collections")) {
+          return new Response(JSON.stringify({ items: [] }), { status: 200 });
+        }
         if (url.includes("/api/snippets")) {
           listUrls.push(url);
           if (url.includes("q=first")) {
@@ -237,6 +246,9 @@ describe("HomePage refactored flows (AC-1..AC-7)", () => {
         const url = typeof input === "string" ? input : input.toString();
         if (url.endsWith("/api/auth/me")) {
           return new Response(JSON.stringify({ user: mockUser }), { status: 200 });
+        }
+        if (url.includes("/api/collections")) {
+          return new Response(JSON.stringify({ items: [] }), { status: 200 });
         }
         if (url.includes("/api/snippets") && (!init?.method || init.method === "GET")) {
           return new Response(JSON.stringify({ items: [sampleSnippet], total: 1 }), {
@@ -358,6 +370,9 @@ describe("HomePage refactored flows (AC-1..AC-7)", () => {
         if (url.endsWith("/api/auth/me")) {
           return new Response(JSON.stringify({ user: mockUser }), { status: 200 });
         }
+        if (url.includes("/api/collections")) {
+          return new Response(JSON.stringify({ items: [] }), { status: 200 });
+        }
         if (url.includes("/api/snippets") && (!init?.method || init.method === "GET")) {
           if (url.includes("lang=python")) {
             return new Response(JSON.stringify({ items: [], total: 0 }), { status: 200 });
@@ -422,6 +437,9 @@ describe("HomePage refactored flows (AC-1..AC-7)", () => {
         const url = typeof input === "string" ? input : input.toString();
         if (url.endsWith("/api/auth/me")) {
           return new Response(JSON.stringify({ user: mockUser }), { status: 200 });
+        }
+        if (url.includes("/api/collections")) {
+          return new Response(JSON.stringify({ items: [] }), { status: 200 });
         }
         if (url.includes("/api/snippets") && (!init?.method || init.method === "GET")) {
           return new Response(

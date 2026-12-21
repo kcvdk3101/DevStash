@@ -2,11 +2,17 @@ export interface SnippetListFilters {
   q?: string;
   lang?: string;
   tag?: string;
+  collectionId?: string;
 }
 
 export const authKeys = {
   all: ["auth"] as const,
   me: () => [...authKeys.all, "me"] as const,
+};
+
+export const collectionKeys = {
+  all: ["collections"] as const,
+  lists: () => [...collectionKeys.all, "list"] as const,
 };
 
 export const snippetKeys = {

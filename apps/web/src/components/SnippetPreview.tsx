@@ -18,7 +18,7 @@ import {
   pillButtonClass,
 } from "@/components/ui/primitives";
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
-import type { Snippet } from "@/lib/api";
+import type { Collection, Snippet } from "@/lib/api";
 import { getTechColor } from "@/lib/techColors";
 
 export interface SnippetPreviewProps {
@@ -30,6 +30,9 @@ export interface SnippetPreviewProps {
   onTogglePin: (snippet: Snippet) => void;
   onToggleShare: (snippet: Snippet) => void;
   onDelete: (id: string) => void;
+  collections?: Collection[];
+  movingCollectionId?: string | null;
+  onChangeCollection?: (snippet: Snippet, collectionId: string | null) => void;
 }
 
 /**
@@ -44,6 +47,9 @@ export function SnippetPreview({
   onTogglePin,
   onToggleShare,
   onDelete,
+  collections = [],
+  movingCollectionId = null,
+  onChangeCollection,
 }: SnippetPreviewProps) {
   const { copied, copyError, copy } = useCopyToClipboard();
 
@@ -60,6 +66,7 @@ export function SnippetPreview({
   const isPinning = pinningId === snippet.id;
   const isSharing = sharingId === snippet.id;
   const isDeleting = deletingId === snippet.id;
+  const isMovingCollection = movingCollectionId === snippet.id;
   const langTech = getTechColor(snippet.language);
   const lineCount = snippet.content.split("\n").length;
 
@@ -75,6 +82,22 @@ export function SnippetPreview({
               >
                 {snippet.language}
               </span>
+              {onChangeCollection && (
+                <select
+                  aria-label="Snippet collection"
+                  value={snippet.collectionId ?? ""}
+                  disabled={isMovingCollection || isDeleting}
+                  onChange={(e) => onChangeCollection(snippet, e.target.value || null)}
+                  className="rounded-full border border-hairline bg-canvas-soft px-2.5 py-0.5 text-xs text-body outline-none transition-colors hover:border-border-hover focus:border-sky-400/70 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <option value="">Uncategorized</option>
+                  {collections.map((col) => (
+                    <option key={col.id} value={col.id}>
+                      {col.name}
+                    </option>
+                  ))}
+                </select>
+              )}
               {snippet.tags.map((tag) => (
                 <span
                   key={tag}

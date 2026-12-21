@@ -8,56 +8,31 @@ import { SnippetList } from "@/components/SnippetList";
 import { SnippetPreview } from "@/components/SnippetPreview";
 import { SnippetSidebar } from "@/components/SnippetSidebar";
 import { useAuth } from "@/hooks/useAuth";
+import { useCollections } from "@/hooks/useCollections";
 import { useSnippets } from "@/hooks/useSnippets";
 
 export default function HomePage() {
-  const {
-    user,
-    authChecked,
-    submitting,
-    loggingOut,
-    authError,
-    authenticate,
-    logout,
-    clearAuthError,
-  } = useAuth();
-  const {
-    snippets,
-    total,
-    selected,
-    selectedId,
-    selectSnippet,
-    selectSnippetItem,
-    query,
-    setQuery,
-    langFilter,
-    setLangFilter,
-    tagFilter,
-    setTagFilter,
-    hasActiveFilters,
-    clearFilters,
-    allTags,
-    loading,
-    isFiltering,
-    listError,
-    hasMore,
-    loadingMore,
-    loadMoreError,
-    creating,
-    pinningId,
-    sharingId,
-    deletingId,
-    actionError,
-    retry,
-    loadMore,
-    createSnippet,
-    togglePin,
-    toggleShare,
-    deleteSnippet,
-  } = useSnippets(Boolean(user));
+  const auth = useAuth();
+  const enabled = Boolean(auth.user);
+  const snippets = useSnippets(enabled);
+  const collections = useCollections(enabled);
   const [modalOpen, setModalOpen] = useState(false);
 
-  if (!authChecked) {
+  async function handleDeleteCollection(id: string): Promise<boolean> {
+    const ok = await collections.deleteCollection(id);
+    if (ok) {
+      snippets.clearDeletedCollection(id);
+      snippets.setCollectionFilter((prev) => (prev === id ? "" : prev));
+    }
+    return ok;
+  }
+
+  const defaultCreateCollectionId =
+    snippets.collectionFilter && snippets.collectionFilter !== "uncategorized"
+      ? snippets.collectionFilter
+      : null;
+
+  if (!auth.authChecked) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-canvas font-mono text-xs uppercase tracking-[0.1em] text-body-muted">
         Restoring DevStash session...
@@ -65,13 +40,13 @@ export default function HomePage() {
     );
   }
 
-  if (!user) {
+  if (!auth.user) {
     return (
       <AuthForm
-        submitting={submitting}
-        error={authError}
-        onSubmit={authenticate}
-        onClearError={clearAuthError}
+        submitting={auth.submitting}
+        error={auth.authError}
+        onSubmit={auth.authenticate}
+        onClearError={auth.clearAuthError}
       />
     );
   }
@@ -79,60 +54,79 @@ export default function HomePage() {
   return (
     <div className="flex h-screen overflow-hidden bg-canvas text-body">
       <SnippetSidebar
-        user={user}
-        langFilter={langFilter}
-        tagFilter={tagFilter}
-        allTags={allTags}
-        loggingOut={loggingOut}
-        logoutError={authError}
+        user={auth.user}
+        langFilter={snippets.langFilter}
+        tagFilter={snippets.tagFilter}
+        allTags={snippets.allTags}
+        loggingOut={auth.loggingOut}
+        logoutError={auth.authError}
         onNewSnippet={() => setModalOpen(true)}
-        onSelectLang={setLangFilter}
-        onToggleTag={(tag) => setTagFilter((prev) => (prev === tag ? "" : tag))}
-        onLogout={() => void logout()}
+        onSelectLang={snippets.setLangFilter}
+        onToggleTag={(tag) => snippets.setTagFilter((prev) => (prev === tag ? "" : tag))}
+        onLogout={() => void auth.logout()}
+        collections={collections.collections}
+        collectionFilter={snippets.collectionFilter}
+        collectionsLoading={collections.loading}
+        collectionsError={collections.error}
+        collectionActionError={collections.actionError}
+        creatingCollection={collections.creating}
+        renamingCollectionId={collections.renamingId}
+        deletingCollectionId={collections.deletingId}
+        onSelectCollection={snippets.setCollectionFilter}
+        onRetryCollections={() => void collections.retry()}
+        onClearCollectionActionError={collections.clearActionError}
+        onCreateCollection={collections.createCollection}
+        onRenameCollection={collections.renameCollection}
+        onDeleteCollection={handleDeleteCollection}
       />
 
       <SnippetList
-        snippets={snippets}
-        total={total}
-        selectedId={selectedId}
-        query={query}
-        loading={loading}
-        isFiltering={isFiltering}
-        error={listError}
-        hasActiveFilters={hasActiveFilters}
-        hasMore={hasMore}
-        loadingMore={loadingMore}
-        loadMoreError={loadMoreError}
-        onQueryChange={setQuery}
-        onSelect={selectSnippet}
-        onRetry={() => void retry()}
-        onLoadMore={() => void loadMore()}
-        onClearFilters={clearFilters}
+        snippets={snippets.snippets}
+        total={snippets.total}
+        selectedId={snippets.selectedId}
+        query={snippets.query}
+        loading={snippets.loading}
+        isFiltering={snippets.isFiltering}
+        error={snippets.listError}
+        hasActiveFilters={snippets.hasActiveFilters}
+        hasMore={snippets.hasMore}
+        loadingMore={snippets.loadingMore}
+        loadMoreError={snippets.loadMoreError}
+        onQueryChange={snippets.setQuery}
+        onSelect={snippets.selectSnippet}
+        onRetry={() => void snippets.retry()}
+        onLoadMore={() => void snippets.loadMore()}
+        onClearFilters={snippets.clearFilters}
         onNewSnippet={() => setModalOpen(true)}
       />
 
       <SnippetPreview
-        key={selected?.id ?? "empty"}
-        snippet={selected}
-        pinningId={pinningId}
-        sharingId={sharingId}
-        deletingId={deletingId}
-        actionError={actionError}
-        onTogglePin={(snippet) => void togglePin(snippet)}
-        onToggleShare={(snippet) => void toggleShare(snippet)}
-        onDelete={(id) => void deleteSnippet(id)}
+        key={snippets.selected?.id ?? "empty"}
+        snippet={snippets.selected}
+        pinningId={snippets.pinningId}
+        sharingId={snippets.sharingId}
+        deletingId={snippets.deletingId}
+        actionError={snippets.actionError}
+        onTogglePin={(snippet) => void snippets.togglePin(snippet)}
+        onToggleShare={(snippet) => void snippets.toggleShare(snippet)}
+        onDelete={(id) => void snippets.deleteSnippet(id)}
+        collections={collections.collections}
+        movingCollectionId={snippets.movingCollectionId}
+        onChangeCollection={(snippet, colId) => void snippets.moveSnippetCollection(snippet, colId)}
       />
 
       <CreateSnippetModal
         open={modalOpen}
-        saving={creating}
+        saving={snippets.creating}
+        collections={collections.collections}
+        defaultCollectionId={defaultCreateCollectionId}
         onClose={() => setModalOpen(false)}
-        onCreate={createSnippet}
+        onCreate={snippets.createSnippet}
       />
 
       <CommandPalette
-        enabled={Boolean(user) && !modalOpen}
-        onSelectSnippet={selectSnippetItem}
+        enabled={enabled && !modalOpen}
+        onSelectSnippet={snippets.selectSnippetItem}
       />
     </div>
   );

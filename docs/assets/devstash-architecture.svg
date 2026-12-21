@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" width="960" height="300" role="img" aria-labelledby="title desc">
+  <title id="title">DevStash System Architecture</title>
+  <desc id="desc">Request and data flow from Browser (React 19, TanStack Query) through Next.js 16.5 on Vercel and Express 5.3 on Render to PostgreSQL 16 on Neon via Prisma 7.10.</desc>
+
+  <defs>
+    <pattern id="dot-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="0.9" fill="#2c3038" opacity="0.55" />
+    </pattern>
+
+    <linearGradient id="bg-glow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0e1116" />
+      <stop offset="50%" stop-color="#0a0a0a" />
+      <stop offset="100%" stop-color="#0d1117" />
+    </linearGradient>
+
+    <linearGradient id="card-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#191c23" />
+      <stop offset="100%" stop-color="#13151a" />
+    </linearGradient>
+
+    <marker id="arrow-sky" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 7 4 L 0 7 z" fill="#38bdf8" />
+    </marker>
+    <marker id="arrow-violet" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 7 4 L 0 7 z" fill="#c4b5fd" />
+    </marker>
+    <marker id="arrow-emerald" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 7 4 L 0 7 z" fill="#4ade80" />
+    </marker>
+  </defs>
+
+  <!-- Outer Canvas -->
+  <rect x="0.5" y="0.5" width="959" height="299" rx="14" fill="url(#bg-glow)" stroke="#2c3038" />
+  <rect x="1" y="1" width="958" height="298" rx="13" fill="url(#dot-grid)" opacity="0.45" />
+
+  <!-- Subtle Ambient Highlights -->
+  <ellipse cx="480" cy="40" rx="340" ry="70" fill="#38bdf8" opacity="0.035" />
+
+  <!-- Header Eyebrow -->
+  <text x="28" y="38" fill="#7d8187" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" letter-spacing="1.4">
+    SYSTEM ARCHITECTURE · REQUEST &amp; DATA FLOW
+  </text>
+  <rect x="814" y="24" width="118" height="22" rx="11" fill="#16181d" stroke="#2c3038" />
+  <circle cx="828" cy="35" r="3" fill="#4ade80" />
+  <text x="838" y="39" fill="#dadbdf" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10">
+    HTTPS / TLS
+  </text>
+  <line x1="28" y1="56" x2="932" y2="56" stroke="#22252c" stroke-width="1" />
+
+  <!-- ================= NODE 1: CLIENT ================= -->
+  <g transform="translate(28, 82)">
+    <rect width="168" height="126" rx="10" fill="url(#card-grad)" stroke="#2c3038" />
+    <line x1="12" y1="1" x2="156" y2="1" stroke="#38bdf8" stroke-width="1.5" opacity="0.7" />
+    <circle cx="18" cy="24" r="3.5" fill="#38bdf8" />
+    <text x="28" y="27.5" fill="#7d8187" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10" letter-spacing="1">CLIENT</text>
+    <text x="14" y="54" fill="#ffffff" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="16" font-weight="500">Browser</text>
+    <line x1="14" y1="68" x2="154" y2="68" stroke="#232730" />
+    <text x="14" y="88" fill="#dadbdf" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5">React 19 · TanStack</text>
+    <text x="14" y="106" fill="#7d8187" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5">Axios · Cmd+K · JSX</text>
+  </g>
+
+  <!-- CONNECTOR 1: CLIENT <-> WEB -->
+  <g>
+    <text x="234" y="129" text-anchor="middle" fill="#a0c3ec" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="9.5">Same-origin</text>
+    <line x1="201" y1="141" x2="267" y2="141" stroke="#38bdf8" stroke-width="1.5" marker-end="url(#arrow-sky)" />
+    <line x1="267" y1="151" x2="201" y2="151" stroke="#38bdf8" stroke-width="1.2" opacity="0.55" stroke-dasharray="3 3" marker-end="url(#arrow-sky)" />
+    <text x="234" y="167" text-anchor="middle" fill="#7d8187" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="9.5">/api/*</text>
+  </g>
+
+  <!-- ================= NODE 2: WEB / EDGE ================= -->
+  <g transform="translate(272, 82)">
+    <rect width="168" height="126" rx="10" fill="url(#card-grad)" stroke="#2c3038" />
+    <line x1="12" y1="1" x2="156" y2="1" stroke="#ffffff" stroke-width="1.5" opacity="0.65" />
+    <circle cx="18" cy="24" r="3.5" fill="#ffffff" />
+    <text x="28" y="27.5" fill="#7d8187" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10" letter-spacing="1">WEB</text>
+    <rect x="108" y="15" width="46" height="18" rx="9" fill="#1d2027" stroke="#2c3038" />
+    <text x="131" y="27" text-anchor="middle" fill="#dadbdf" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="9">Vercel</text>
+    <text x="14" y="54" fill="#ffffff" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="16" font-weight="500">Next.js 16.5</text>
+    <line x1="14" y1="68" x2="154" y2="68" stroke="#232730" />
+    <text x="14" y="88" fill="#dadbdf" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5">App Router · TW v4</text>
+    <text x="14" y="106" fill="#7d8187" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5">/api/* Rewrite Proxy</text>
+  </g>
+
+  <!-- CONNECTOR 2: WEB <-> API -->
+  <g>
+    <text x="478" y="129" text-anchor="middle" fill="#c4b5fd" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="9.5">Proxy</text>
+    <line x1="445" y1="141" x2="511" y2="141" stroke="#c4b5fd" stroke-width="1.5" marker-end="url(#arrow-violet)" />
+    <line x1="511" y1="151" x2="445" y2="151" stroke="#c4b5fd" stroke-width="1.2" opacity="0.55" stroke-dasharray="3 3" marker-end="url(#arrow-violet)" />
+    <text x="478" y="167" text-anchor="middle" fill="#7d8187" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="9.5">REST JSON</text>
+  </g>
+
+  <!-- ================= NODE 3: API ================= -->
+  <g transform="translate(516, 82)">
+    <rect width="168" height="126" rx="10" fill="url(#card-grad)" stroke="#2c3038" />
+    <line x1="12" y1="1" x2="156" y2="1" stroke="#c4b5fd" stroke-width="1.5" opacity="0.75" />
+    <circle cx="18" cy="24" r="3.5" fill="#c4b5fd" />
+    <text x="28" y="27.5" fill="#7d8187" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10" letter-spacing="1">API</text>
+    <rect x="108" y="15" width="46" height="18" rx="9" fill="#1d2027" stroke="#2c3038" />
+    <text x="131" y="27" text-anchor="middle" fill="#dadbdf" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="9">Render</text>
+    <text x="14" y="54" fill="#ffffff" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="16" font-weight="500">Express 5.3</text>
+    <line x1="14" y1="68" x2="154" y2="68" stroke="#232730" />
+    <text x="14" y="88" fill="#dadbdf" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5">Zod · AppError</text>
+    <text x="14" y="106" fill="#7d8187" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5">HttpOnly JWT Cookies</text>
+  </g>
+
+  <!-- CONNECTOR 3: API <-> DB -->
+  <g>
+    <text x="722" y="129" text-anchor="middle" fill="#4ade80" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="9.5">Prisma 7</text>
+    <line x1="689" y1="141" x2="755" y2="141" stroke="#4ade80" stroke-width="1.5" marker-end="url(#arrow-emerald)" />
+    <line x1="755" y1="151" x2="689" y2="151" stroke="#4ade80" stroke-width="1.2" opacity="0.55" stroke-dasharray="3 3" marker-end="url(#arrow-emerald)" />
+    <text x="722" y="167" text-anchor="middle" fill="#7d8187" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="9.5">SQL / PG</text>
+  </g>
+
+  <!-- ================= NODE 4: DATABASE ================= -->
+  <g transform="translate(760, 82)">
+    <rect width="172" height="126" rx="10" fill="url(#card-grad)" stroke="#2c3038" />
+    <line x1="12" y1="1" x2="160" y2="1" stroke="#4ade80" stroke-width="1.5" opacity="0.75" />
+    <circle cx="18" cy="24" r="3.5" fill="#4ade80" />
+    <text x="28" y="27.5" fill="#7d8187" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10" letter-spacing="1">DATABASE</text>
+    <rect x="116" y="15" width="42" height="18" rx="9" fill="#1d2027" stroke="#2c3038" />
+    <text x="137" y="27" text-anchor="middle" fill="#dadbdf" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="9">Neon</text>
+    <text x="14" y="54" fill="#ffffff" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="16" font-weight="500">PostgreSQL 16</text>
+    <line x1="14" y1="68" x2="158" y2="68" stroke="#232730" />
+    <text x="14" y="88" fill="#dadbdf" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5">adapter-pg · Indexes</text>
+    <text x="14" y="106" fill="#7d8187" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5">Users · Folders · Code</text>
+  </g>
+
+  <!-- ================= BOTTOM INVARIANTS BAR ================= -->
+  <rect x="28" y="236" width="904" height="38" rx="9" fill="#12141a" stroke="#232730" />
+
+  <circle cx="52" cy="255" r="3" fill="#38bdf8" />
+  <text x="62" y="259" fill="#dadbdf" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5">Pure JSX · Zero XSS Sinks</text>
+
+  <line x1="254" y1="246" x2="254" y2="264" stroke="#232730" />
+
+  <circle cx="274" cy="255" r="3" fill="#c4b5fd" />
+  <text x="284" y="259" fill="#dadbdf" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5">Ownership &amp; Zod Boundaries</text>
+
+  <line x1="482" y1="246" x2="482" y2="264" stroke="#232730" />
+
+  <circle cx="502" cy="255" r="3" fill="#4ade80" />
+  <text x="512" y="259" fill="#dadbdf" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5">ON DELETE SET NULL Migrations</text>
+
+  <line x1="726" y1="246" x2="726" y2="264" stroke="#232730" />
+
+  <circle cx="746" cy="255" r="3" fill="#ff7a17" />
+  <text x="756" y="259" fill="#dadbdf" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5">GitHub Actions CI Gate</text>
+</svg>

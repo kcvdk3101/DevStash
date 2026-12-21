@@ -1,96 +1,131 @@
-# DevStash — Developer Snippet & Runbook Manager
+<div align="center">
 
-A lightweight full-stack monorepo (`Next.js 15` + `Express` + `Prisma` + `PostgreSQL 16`) built to practice **Spec-Driven 3-Agent AI SDLC workflows** and **GitHub Actions CI/CD**.
+# DevStash
 
-## Live Demo
+**A keyboard-first developer snippet & runbook manager — built as a full-stack monorepo with an Agentic Engineering Pipeline.**
 
-- **Web App:** https://dev-stash-eight-theta.vercel.app
+[Live Demo](https://dev-stash-eight-theta.vercel.app) · [Design System](DESIGN.md) · [Feature Specs](docs/specs/) · [Report an Issue](https://github.com/kcvdk3101/DevStash/issues)
 
-### Workspace Dashboard
+<p>
+  <a href="https://github.com/kcvdk3101/DevStash/actions/workflows/ci.yml"><img src="https://github.com/kcvdk3101/DevStash/actions/workflows/ci.yml/badge.svg" alt="CI Status" /></a>
+  <img src="https://img.shields.io/badge/Next.js-16.5-0a0a0a?logo=next.js&logoColor=white" alt="Next.js 16.5" />
+  <img src="https://img.shields.io/badge/React-19-0a0a0a?logo=react&logoColor=61dafb" alt="React 19" />
+  <img src="https://img.shields.io/badge/Express-5.3-0a0a0a?logo=express&logoColor=white" alt="Express 5.3" />
+  <img src="https://img.shields.io/badge/Prisma-7.10-0a0a0a?logo=prisma&logoColor=white" alt="Prisma 7.10" />
+  <img src="https://img.shields.io/badge/PostgreSQL-16-0a0a0a?logo=postgresql&logoColor=4169e1" alt="PostgreSQL 16" />
+  <img src="https://img.shields.io/badge/TypeScript-7.0-0a0a0a?logo=typescript&logoColor=3178c6" alt="TypeScript 7.0" />
+</p>
 
-![DevStash Workspace Dashboard](docs/assets/devstash-dashboard.png)
+</div>
 
-### Authentication
+---
 
-![DevStash Sign In](docs/assets/devstash-login.png)
+## Screenshots
+
+| Authentication | Workspace Dashboard | Command Palette (`Cmd/Ctrl + K`) |
+| :---: | :---: | :---: |
+| <img src="docs/assets/devstash-login.png" alt="DevStash Sign In" width="500" /> | <img src="docs/assets/devstash-dashboard.jpg" alt="DevStash Workspace Dashboard" width="500" /> | <img src="docs/assets/devstash-search.jpg" alt="DevStash Command Palette Search" width="500" /> |
+
+---
+
+## System Architecture
+
+<p align="center">
+  <img src="docs/assets/devstash-architecture.svg" alt="DevStash System Architecture" width="1200" />
+</p>
+
+---
 
 ## Tech Stack
 
-- **Frontend:** Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS, Axios, TanStack React Query
-- **Backend:** Express, TypeScript, Prisma ORM, Zod, JWT (`HttpOnly` cookies) + bcrypt
-- **Database:** PostgreSQL 16
-- **Testing & CI/CD:** Vitest, React Testing Library, Supertest, GitHub Actions
-- **Deployment:** Vercel (Web), Render (API), Neon (PostgreSQL)
+| Layer | Technology |
+| :--- | :--- |
+| **Frontend** | Next.js (App Router), React, Tailwind CSS |
+| **Data & UI** | TanStack React Query, Axios, `prism-react-renderer` |
+| **Backend** | Express, Zod, `bcryptjs`, `jsonwebtoken` |
+| **Database** | Prisma ORM (`@prisma/adapter-pg`), PostgreSQL |
+| **Testing** | Vitest, React Testing Library, Supertest |
+| **Tooling** | TypeScript, `pnpm`, Node.js |
+| **CI/CD & Hosting** | GitHub Actions, Docker (GHCR), Vercel, Render, Neon |
 
-## Workspace Structure
+---
+
+## Agentic Engineering Pipeline
+
+Every non-trivial feature in DevStash moves through a gated 3-Agent pipeline tracked on GitHub Issues & Projects with structured hand-offs ([HANDOFF_TEMPLATE.md](docs/templates/HANDOFF_TEMPLATE.md)):
+
+1. **BA Agent ([`.agents/ba.md`](.agents/ba.md)):** Inspects the codebase, links a GitHub Issue & Project item, and drafts `docs/specs/NNN-slug.md` with numbered Gherkin Acceptance Criteria (`AC-1`, `AC-2`, …). → *Gate: `Status: Approved` + `BA -> Build` Hand-off.*
+2. **Build Agent ([`.agents/build.md`](.agents/build.md)):** Proposes an Implementation Plan, implements vertical slices on dedicated feature branches (`feat/...`) following scoped `AGENTS.md` invariants and modular skills, verifies checks, and opens a PR. → *Gate: Plan Approved + `Build -> Test` Hand-off.*
+3. **Test Agent ([`.agents/test.md`](.agents/test.md)):** Evaluates independently in an isolated context (Spec + diff + hand-off), runs `senior-review` security/performance audits, verifies every AC, and signs off before merge. → *Gate: QA Approved.*
+4. **CI Gate ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)):** Runs lint, typecheck, API tests (against `postgres:16-alpine`), Web tests, and production builds on every pull request.
+
+### Workspace Structure
 
 ```text
-devstash/
-├── AGENTS.md                   # Always-on AI agent rules & 3-Agent Pipeline overview
+DevStash/
+├── AGENTS.md                   # Always-on engineering rules & Agentic Engineering Pipeline
+├── DESIGN.md                   # Dark visual design system tokens & component rules
 ├── .agents/
-│   ├── ba.md                   # BA Agent: GitHub Issues/Project + Spec & ACs
-│   ├── build.md                # Build Agent: Plan, vertical slices, tests & PR rules
-│   ├── test.md                 # Test Agent: QA, security review & local smoke test
-│   ├── hooks.json              # PreToolUse lifecycle hook definitions
-│   ├── hooks/                  # Deterministic safety & main-branch edit guards
-│   └── skills/                 # Modular AI agent skills (Progressive Disclosure)
-│       ├── write-spec/         # Turn an idea into a structured spec before coding
-│       ├── build-endpoint/     # Scaffold Express route + Zod validation + tests
-│       ├── react-feature/      # Scaffold Next.js UI feature + performance + tests
-│       ├── senior-review/      # Review diff for security, architecture & performance
-│       ├── prisma-migration/   # Safe PostgreSQL schema changes + static risk scan
-│       └── github-pr-workflow/ # Preflight checks, commit trailer, PR & CI Gate
+│   ├── ba.md / build.md / test.md
+│   ├── hooks.json & hooks/     # Deterministic PreToolUse safety & main-branch guards
+│   └── skills/                 # write-spec, build-endpoint, react-feature, senior-review, prisma-migration, github-pr-workflow
 ├── docs/
 │   ├── adr/                    # Architecture Decision Records
-│   ├── assets/                 # Production screenshots
-│   ├── specs/                  # Feature specs (Draft -> Approved -> Implemented)
-│   └── templates/              # SPEC_TEMPLATE, ADR_TEMPLATE, TEST_PLAN_TEMPLATE, HANDOFF_TEMPLATE
-├── .github/
-│   ├── pull_request_template.md
-│   └── workflows/
-│       ├── ci.yml              # PR checks: lint, typecheck, tests (Postgres 16), build
-│       └── cd.yml              # Main branch: build & push Docker images to GHCR
+│   ├── assets/                 # README screenshots
+│   ├── specs/                  # Feature specs (001..012)
+│   └── templates/              # SPEC, ADR, TEST_PLAN, HANDOFF templates
 ├── apps/
-│   ├── api/                    # Express + TypeScript + Prisma (PostgreSQL 16) + JWT auth
-│   │   └── AGENTS.md           # Backend invariants, security, layering & query rules
-│   └── web/                    # Next.js (App Router) + Tailwind CSS + /api/* proxy
-│       └── AGENTS.md           # Frontend invariants, thin pages, XSS & render perf rules
+│   ├── api/                    # Express 5 + Prisma 7 + PostgreSQL 16 + AGENTS.md
+│   └── web/                    # Next.js 16.5 App Router + Tailwind 4 + AGENTS.md
+└── .github/workflows/          # ci.yml (PR checks & CI Gate) + cd.yml (GHCR Docker builds)
 ```
 
-## Quick Start (Local PostgreSQL 16)
+---
 
-1. **Ensure PostgreSQL 16 is running locally** and create separate dev/test databases:
+## Quick Start
 
-   ```bash
-   createdb devstash_dev
-   createdb devstash_test
-   ```
+### Prerequisites
+- **Node.js** `>= 22` and **pnpm** `12.8.1`
+- **PostgreSQL 16** running locally
 
-2. **Install dependencies and configure environment variables:**
+### 1. Create local databases
 
-   ```bash
-   pnpm install
-   cp apps/api/.env.example apps/api/.env
-   cp apps/web/.env.example apps/web/.env.local
-   ```
+```bash
+createdb devstash_dev
+createdb devstash_test
+```
 
-3. **Run migrations, seed sample data, and start dev servers:**
+### 2. Install dependencies & configure environment
 
-   ```bash
-   pnpm db:migrate
-   pnpm db:seed
-   pnpm dev
-   ```
+```bash
+pnpm install
+cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env.local
+```
 
-- **Web:** `http://localhost:3000` (proxies `/api/*` to `http://localhost:4000`)
+| File | Key Variables | Notes |
+| :--- | :--- | :--- |
+| `apps/api/.env` | `PORT`, `DATABASE_URL`, `TEST_DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGIN` | Production throws at startup if `JWT_SECRET`, `DATABASE_URL`, or `CORS_ORIGIN` is missing |
+| `apps/web/.env.local` | `API_INTERNAL_URL`, `NEXT_PUBLIC_API_URL` | Leave `NEXT_PUBLIC_API_URL` empty to keep browser requests same-origin via `/api/*` rewrites |
+
+### 3. Apply migrations, seed demo data & start dev servers
+
+```bash
+pnpm db:migrate
+pnpm db:seed
+pnpm dev
+```
+
+- **Web App:** `http://localhost:3000`
 - **API Health:** `http://localhost:4000/api/health`
-- **Run Checks:** `pnpm lint && pnpm typecheck && pnpm test && pnpm build`
+- **Demo Account (seeded):** `dev@devstash.local` / `password123`
+- **Production Migrations:** Run `pnpm --filter @devstash/api db:migrate:deploy` against the target database before or after deploying additive schema changes.
 
-## Spec-Driven 3-Agent SDLC Workflow
+### Verification Commands
 
-Non-trivial features follow a gated **3-Agent Pipeline** with structured hand-offs (`docs/templates/HANDOFF_TEMPLATE.md`) tracked on GitHub Issues & Projects:
-
-1. **BA Agent (`.agents/ba.md`):** Analyze the codebase, create/link GitHub Issues & Project items, and draft `docs/specs/NNN-slug.md` with numbered Acceptance Criteria (`AC-1`, `AC-2`...) → *Gate: Spec Approved + `BA -> Build` Hand-off*.
-2. **Build Agent (`.agents/build.md`):** Propose an Implementation Plan, implement vertical slices on dedicated feature branches (`feat/...`) following scoped `AGENTS.md` invariants and skills, verify checks, and open a PR → *Gate: Plan Approved + `Build -> Test` Hand-off*.
-3. **Test Agent (`.agents/test.md`):** Independently evaluate in an isolated context (Spec + `git diff` + Hand-off), verify every AC (`TEST_PLAN_TEMPLATE.md`), run `senior-review` security/performance checks, mark spec `Implemented`, and sign off → *Gate: QA & Security Sign-off*.
-4. **CI/CD (`.github/workflows/ci.yml`):** Every PR runs `pnpm lint`, `pnpm typecheck`, `pnpm test` (against `postgres:16-alpine`), and `pnpm build` before merging to `main`.
+```bash
+pnpm lint       # TypeScript checks across apps/api & apps/web
+pnpm typecheck  # Strict monorepo type verification
+pnpm test       # Vitest (Web RTL + API unit & PostgreSQL integration tests)
+pnpm build      # Production builds (tsc + next build)
+```

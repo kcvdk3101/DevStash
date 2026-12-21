@@ -7,6 +7,18 @@ export interface User {
   createdAt: string;
 }
 
+export interface Collection {
+  id: string;
+  name: string;
+  snippetCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CollectionListResponse {
+  items: Collection[];
+}
+
 export interface Snippet {
   id: string;
   title: string;
@@ -17,6 +29,7 @@ export interface Snippet {
   isPublic: boolean;
   isPinned: boolean;
   shareId: string | null;
+  collectionId?: string | null;
   createdAt: string;
   updatedAt: string;
   authorName?: string;
@@ -131,14 +144,45 @@ export const api = {
       url: "/api/auth/logout",
       method: "POST",
     }),
+  listCollections: (options?: RequestOptions) =>
+    request<CollectionListResponse>({
+      url: "/api/collections",
+      method: "GET",
+      signal: options?.signal,
+    }),
+  createCollection: (body: { name: string }) =>
+    request<{ collection: Collection }>({
+      url: "/api/collections",
+      method: "POST",
+      data: body,
+    }),
+  updateCollection: (id: string, body: { name: string }) =>
+    request<{ collection: Collection }>({
+      url: `/api/collections/${encodeURIComponent(id)}`,
+      method: "PATCH",
+      data: body,
+    }),
+  deleteCollection: (id: string) =>
+    request<void>({
+      url: `/api/collections/${encodeURIComponent(id)}`,
+      method: "DELETE",
+    }),
   listSnippets: (
-    params?: { q?: string; lang?: string; tag?: string; cursor?: string; limit?: number },
+    params?: {
+      q?: string;
+      lang?: string;
+      tag?: string;
+      collectionId?: string;
+      cursor?: string;
+      limit?: number;
+    },
     options?: RequestOptions
   ) => {
     const sp = new URLSearchParams();
     if (params?.q) sp.set("q", params.q);
     if (params?.lang) sp.set("lang", params.lang);
     if (params?.tag) sp.set("tag", params.tag);
+    if (params?.collectionId) sp.set("collectionId", params.collectionId);
     if (params?.cursor) sp.set("cursor", params.cursor);
     if (params?.limit !== undefined) sp.set("limit", String(params.limit));
     const qs = sp.toString();
@@ -162,6 +206,7 @@ export const api = {
     tags?: string[];
     isPublic?: boolean;
     isPinned?: boolean;
+    collectionId?: string | null;
   }) =>
     request<{ snippet: Snippet }>({
       url: "/api/snippets",
@@ -178,6 +223,7 @@ export const api = {
       tags: string[];
       isPublic: boolean;
       isPinned: boolean;
+      collectionId: string | null;
     }>
   ) =>
     request<{ snippet: Snippet }>({
