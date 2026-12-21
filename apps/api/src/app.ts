@@ -3,6 +3,7 @@ import cors from "cors";
 import express from "express";
 import { errorHandler } from "./lib/errors.js";
 import { authRouter } from "./routes/auth.js";
+import { collectionsRouter } from "./routes/collections.js";
 import { healthRouter } from "./routes/health.js";
 import { publicSnippetsRouter, snippetsRouter } from "./routes/snippets.js";
 
@@ -33,6 +34,7 @@ export function createApp() {
 
   app.use("/api/health", healthRouter);
   app.use("/api/auth", authRouter);
+  app.use("/api/collections", collectionsRouter);
   app.use("/api/snippets", snippetsRouter);
   app.use("/api/public", publicSnippetsRouter);
 

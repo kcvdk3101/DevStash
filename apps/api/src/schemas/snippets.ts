@@ -1,4 +1,10 @@
 import { z } from "zod";
+import { collectionIdSchema } from "./collections.js";
+
+const assignableCollectionIdSchema = collectionIdSchema.refine(
+  (value) => value !== "uncategorized",
+  "Invalid collection id"
+);
 
 const baseSnippetSchema = z.object({
   title: z.string().trim().min(1).max(160),
@@ -8,6 +14,7 @@ const baseSnippetSchema = z.object({
   tags: z.array(z.string().trim().min(1).max(32)).max(12),
   isPublic: z.boolean(),
   isPinned: z.boolean(),
+  collectionId: assignableCollectionIdSchema.nullable(),
 });
 
 export const createSnippetSchema = baseSnippetSchema.extend({
@@ -15,6 +22,7 @@ export const createSnippetSchema = baseSnippetSchema.extend({
   tags: baseSnippetSchema.shape.tags.optional().default([]),
   isPublic: baseSnippetSchema.shape.isPublic.optional().default(false),
   isPinned: baseSnippetSchema.shape.isPinned.optional().default(false),
+  collectionId: baseSnippetSchema.shape.collectionId.optional().default(null),
 });
 
 export const updateSnippetSchema = baseSnippetSchema.partial();
@@ -23,6 +31,10 @@ export const listQuerySchema = z.object({
   q: z.string().optional(),
   lang: z.string().optional(),
   tag: z.string().optional(),
+  collectionId: z.preprocess(
+    (val) => (typeof val === "string" && val.trim() === "" ? undefined : val),
+    collectionIdSchema.optional()
+  ),
   cursor: z
     .string()
     .trim()

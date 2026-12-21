@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import type { Prisma, Snippet } from "@prisma/client";
+import { Prisma, type Snippet } from "@prisma/client";
 import { AppError } from "../lib/errors.js";
 import { prisma } from "../lib/prisma.js";
 import type {
@@ -7,6 +7,7 @@ import type {
   ListSnippetsQuery,
   UpdateSnippetInput,
 } from "../schemas/snippets.js";
+import { findOwnedCollectionOrThrow } from "./collections.js";
 
 export interface SerializedSnippet {
   id: string;
@@ -18,11 +19,12 @@ export interface SerializedSnippet {
   isPublic: boolean;
   isPinned: boolean;
   shareId: string | null;
+  collectionId: string | null;
   createdAt: string;
   updatedAt: string;
 }
 
-export interface SerializedPublicSnippet extends SerializedSnippet {
+export interface SerializedPublicSnippet extends Omit<SerializedSnippet, "collectionId"> {
   authorName: string;
 }
 
@@ -33,6 +35,10 @@ export interface SnippetListResult {
   limit: number;
   nextCursor: string | null;
   hasMore: boolean;
+}
+
+function isPrismaForeignKeyError(err: unknown): boolean {
+  return err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2003";
 }
 
 function normalizeTags(tags: string[]): string[] {
@@ -53,6 +59,7 @@ export function serializeSnippet(row: Snippet): SerializedSnippet {
     isPublic: row.isPublic,
     isPinned: row.isPinned,
     shareId: row.shareId,
+    collectionId: row.collectionId,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -94,6 +101,12 @@ function buildListWhere(userId: string, query: ListSnippetsQuery): Prisma.Snippe
 
   if (tagFilter) {
     where.tags = { has: tagFilter };
+  }
+
+  if (query.collectionId === "uncategorized") {
+    where.collectionId = null;
+  } else if (query.collectionId) {
+    where.collectionId = query.collectionId;
   }
 
   if (keyword) {
@@ -214,23 +227,35 @@ export async function createSnippet(
   userId: string,
   data: CreateSnippetInput
 ): Promise<SerializedSnippet> {
+  if (data.collectionId) {
+    await findOwnedCollectionOrThrow(data.collectionId, userId);
+  }
+
   const shareId = data.isPublic ? generateShareId() : null;
 
-  const created = await prisma.snippet.create({
-    data: {
-      title: data.title.trim(),
-      language: data.language.trim().toLowerCase(),
-      content: data.content,
-      notes: data.notes,
-      tags: normalizeTags(data.tags),
-      isPublic: data.isPublic,
-      isPinned: data.isPinned,
-      shareId,
-      userId,
-    },
-  });
+  try {
+    const created = await prisma.snippet.create({
+      data: {
+        title: data.title.trim(),
+        language: data.language.trim().toLowerCase(),
+        content: data.content,
+        notes: data.notes,
+        tags: normalizeTags(data.tags),
+        isPublic: data.isPublic,
+        isPinned: data.isPinned,
+        collectionId: data.collectionId ?? null,
+        shareId,
+        userId,
+      },
+    });
 
-  return serializeSnippet(created);
+    return serializeSnippet(created);
+  } catch (err) {
+    if (isPrismaForeignKeyError(err)) {
+      throw new AppError(404, "NOT_FOUND", "Collection not found");
+    }
+    throw err;
+  }
 }
 
 /**
@@ -243,26 +268,38 @@ export async function updateSnippet(
 ): Promise<SerializedSnippet> {
   const existing = await findOwnedSnippetOrThrow(id, userId);
 
+  if (data.collectionId) {
+    await findOwnedCollectionOrThrow(data.collectionId, userId);
+  }
+
   let nextShareId = existing.shareId;
   if (data.isPublic === true && !nextShareId) {
     nextShareId = generateShareId();
   }
 
-  const updated = await prisma.snippet.update({
-    where: { id: existing.id },
-    data: {
-      ...(data.title !== undefined ? { title: data.title.trim() } : {}),
-      ...(data.language !== undefined ? { language: data.language.trim().toLowerCase() } : {}),
-      ...(data.content !== undefined ? { content: data.content } : {}),
-      ...(data.notes !== undefined ? { notes: data.notes } : {}),
-      ...(data.tags !== undefined ? { tags: normalizeTags(data.tags) } : {}),
-      ...(data.isPublic !== undefined ? { isPublic: data.isPublic } : {}),
-      ...(data.isPinned !== undefined ? { isPinned: data.isPinned } : {}),
-      shareId: nextShareId,
-    },
-  });
+  try {
+    const updated = await prisma.snippet.update({
+      where: { id: existing.id },
+      data: {
+        ...(data.title !== undefined ? { title: data.title.trim() } : {}),
+        ...(data.language !== undefined ? { language: data.language.trim().toLowerCase() } : {}),
+        ...(data.content !== undefined ? { content: data.content } : {}),
+        ...(data.notes !== undefined ? { notes: data.notes } : {}),
+        ...(data.tags !== undefined ? { tags: normalizeTags(data.tags) } : {}),
+        ...(data.isPublic !== undefined ? { isPublic: data.isPublic } : {}),
+        ...(data.isPinned !== undefined ? { isPinned: data.isPinned } : {}),
+        ...(data.collectionId !== undefined ? { collectionId: data.collectionId } : {}),
+        shareId: nextShareId,
+      },
+    });
 
-  return serializeSnippet(updated);
+    return serializeSnippet(updated);
+  } catch (err) {
+    if (isPrismaForeignKeyError(err)) {
+      throw new AppError(404, "NOT_FOUND", "Collection not found");
+    }
+    throw err;
+  }
 }
 
 /**
@@ -274,7 +311,7 @@ export async function deleteSnippet(id: string, userId: string): Promise<void> {
 }
 
 /**
- * Fetch a publicly shared snippet by its shareId without leaking internal userId.
+ * Fetch a publicly shared snippet by its shareId without leaking internal userId or private collectionId.
  */
 export async function getPublicSnippetByShareId(shareId: string): Promise<SerializedPublicSnippet> {
   const snippet = await prisma.snippet.findUnique({
@@ -286,8 +323,10 @@ export async function getPublicSnippetByShareId(shareId: string): Promise<Serial
     throw new AppError(404, "NOT_FOUND", "Shared snippet not found");
   }
 
+  const { collectionId: _privateCollectionId, ...publicFields } = serializeSnippet(snippet);
+
   return {
-    ...serializeSnippet(snippet),
+    ...publicFields,
     authorName: snippet.user.name,
   };
 }
