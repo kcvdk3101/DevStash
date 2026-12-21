@@ -660,4 +660,246 @@ describe("DevStash API", () => {
     expect(unauthCursorRes.status).toBe(401);
     expect(unauthCursorRes.body.error.code).toBe("UNAUTHORIZED");
   });
+
+  it("supports Collections CRUD, _count, ownership checks, SetNull delete, snippet filtering, and public share privacy (AC-1..AC-3)", async () => {
+    const userA = request.agent(app);
+    const userB = request.agent(app);
+
+    await userA.post("/api/auth/register").send({
+      email: "col-a@example.com",
+      name: "Col User A",
+      password: "supersecretpassword",
+    });
+    await userB.post("/api/auth/register").send({
+      email: "col-b@example.com",
+      name: "Col User B",
+      password: "supersecretpassword",
+    });
+
+    // 401 when unauthenticated on all /api/collections endpoints
+    const unauthList = await request(app).get("/api/collections");
+    expect(unauthList.status).toBe(401);
+    expect(unauthList.body.error.code).toBe("UNAUTHORIZED");
+    expect((await request(app).post("/api/collections").send({ name: "X" })).status).toBe(401);
+    expect((await request(app).patch("/api/collections/col_x").send({ name: "Y" })).status).toBe(401);
+    expect((await request(app).delete("/api/collections/col_x")).status).toBe(401);
+
+    // 400 on invalid name
+    const invalidCreate = await userA.post("/api/collections").send({ name: "   " });
+    expect(invalidCreate.status).toBe(400);
+    expect(invalidCreate.body.error.code).toBe("VALIDATION_ERROR");
+
+    // Create collections out of alphabetical order
+    const sqlRes = await userA.post("/api/collections").send({ name: "SQL Runbooks" });
+    expect(sqlRes.status).toBe(201);
+    expect(sqlRes.body.collection).toMatchObject({
+      name: "SQL Runbooks",
+      snippetCount: 0,
+    });
+    expect(sqlRes.body.collection.userId).toBeUndefined();
+
+    const dockerRes = await userA.post("/api/collections").send({ name: "Docker" });
+    expect(dockerRes.status).toBe(201);
+    const dockerId = dockerRes.body.collection.id as string;
+    const sqlId = sqlRes.body.collection.id as string;
+
+    // 409 CONFLICT on duplicate name for the same user
+    const dupRes = await userA.post("/api/collections").send({ name: "Docker" });
+    expect(dupRes.status).toBe(409);
+    expect(dupRes.body.error.code).toBe("CONFLICT");
+
+    // Different user CAN create a collection with the same name
+    const userBDocker = await userB.post("/api/collections").send({ name: "Docker" });
+    expect(userBDocker.status).toBe(201);
+
+    // Assign snippets to collections + create an uncategorized snippet
+    const s1 = await userA.post("/api/snippets").send({
+      title: "Docker Prune",
+      language: "bash",
+      content: "docker system prune -af",
+      collectionId: dockerId,
+      isPublic: true,
+    });
+    expect(s1.status).toBe(201);
+    expect(s1.body.snippet.collectionId).toBe(dockerId);
+    const shareId = s1.body.snippet.shareId as string;
+
+    const s2 = await userA.post("/api/snippets").send({
+      title: "Docker Stats",
+      language: "bash",
+      content: "docker stats --no-stream",
+      isPinned: true,
+      collectionId: dockerId,
+    });
+    expect(s2.status).toBe(201);
+
+    const s3 = await userA.post("/api/snippets").send({
+      title: "Loose Note",
+      language: "bash",
+      content: "echo uncategorized",
+    });
+    expect(s3.status).toBe(201);
+    expect(s3.body.snippet.collectionId).toBeNull();
+
+    // Public share MUST NOT leak private collectionId
+    const pubRes = await request(app).get(`/api/public/${shareId}`);
+    expect(pubRes.status).toBe(200);
+    expect(pubRes.body.snippet.collectionId).toBeUndefined();
+    expect(pubRes.body.snippet.userId).toBeUndefined();
+
+    // GET /api/collections sorted A-Z with accurate snippetCount
+    const listRes = await userA.get("/api/collections");
+    expect(listRes.status).toBe(200);
+    expect(listRes.body.items.map((c: { name: string }) => c.name)).toEqual([
+      "Docker",
+      "SQL Runbooks",
+    ]);
+    expect(listRes.body.items[0].snippetCount).toBe(2);
+    expect(listRes.body.items[1].snippetCount).toBe(0);
+
+    // Cross-user ownership checks (403 FORBIDDEN) + missing ID (404 NOT_FOUND)
+    const crossRename = await userB.patch(`/api/collections/${dockerId}`).send({ name: "Hijack" });
+    expect(crossRename.status).toBe(403);
+    expect(crossRename.body.error.code).toBe("FORBIDDEN");
+
+    const crossDelete = await userB.delete(`/api/collections/${dockerId}`);
+    expect(crossDelete.status).toBe(403);
+    expect(crossDelete.body.error.code).toBe("FORBIDDEN");
+
+    const crossAssignCreate = await userB.post("/api/snippets").send({
+      title: "Cross Assign",
+      language: "bash",
+      content: "echo no",
+      collectionId: dockerId,
+    });
+    expect(crossAssignCreate.status).toBe(403);
+    expect(crossAssignCreate.body.error.code).toBe("FORBIDDEN");
+
+    const userBSnippet = await userB.post("/api/snippets").send({
+      title: "B Own Snippet",
+      language: "bash",
+      content: "echo ok",
+    });
+    const crossAssignPatch = await userB
+      .patch(`/api/snippets/${userBSnippet.body.snippet.id}`)
+      .send({ collectionId: dockerId });
+    expect(crossAssignPatch.status).toBe(403);
+    expect(crossAssignPatch.body.error.code).toBe("FORBIDDEN");
+
+    const missingPatch = await userA
+      .patch("/api/collections/nonexistent_col_id")
+      .send({ name: "Missing" });
+    expect(missingPatch.status).toBe(404);
+    expect(missingPatch.body.error.code).toBe("NOT_FOUND");
+
+    const missingDelete = await userA.delete("/api/collections/nonexistent_col_id");
+    expect(missingDelete.status).toBe(404);
+    expect(missingDelete.body.error.code).toBe("NOT_FOUND");
+
+    const missingAssignCreate = await userA.post("/api/snippets").send({
+      title: "Missing Col",
+      language: "bash",
+      content: "echo nope",
+      collectionId: "nonexistent_col_id",
+    });
+    expect(missingAssignCreate.status).toBe(404);
+    expect(missingAssignCreate.body.error.code).toBe("NOT_FOUND");
+
+    // Reject literal "uncategorized" as an assignable collectionId -> 400
+    const uncatAssign = await userA.post("/api/snippets").send({
+      title: "Bad Col",
+      language: "bash",
+      content: "echo nope",
+      collectionId: "uncategorized",
+    });
+    expect(uncatAssign.status).toBe(400);
+    expect(uncatAssign.body.error.code).toBe("VALIDATION_ERROR");
+
+    // Cross-user GET /api/collections isolation and empty filter for foreign collectionId
+    const userBList = await userB.get("/api/collections");
+    expect(userBList.status).toBe(200);
+    expect(userBList.body.items.map((c: { name: string }) => c.name)).toEqual(["Docker"]);
+    expect(userBList.body.items[0].id).not.toBe(dockerId);
+
+    const userBForeignFilter = await userB.get(`/api/snippets?collectionId=${dockerId}`);
+    expect(userBForeignFilter.status).toBe(200);
+    expect(userBForeignFilter.body).toMatchObject({ items: [], total: 0 });
+
+    // Filter snippets by collectionId + cursor pagination + pinned-first ordering
+    const colPage1 = await userA.get(`/api/snippets?collectionId=${dockerId}&lang=bash&limit=1`);
+    expect(colPage1.status).toBe(200);
+    expect(colPage1.body.total).toBe(2);
+    expect(colPage1.body.hasMore).toBe(true);
+    expect(colPage1.body.items[0].id).toBe(s2.body.snippet.id);
+
+    const colPage2 = await userA.get(
+      `/api/snippets?collectionId=${dockerId}&lang=bash&cursor=${colPage1.body.nextCursor}&limit=1`
+    );
+    expect(colPage2.status).toBe(200);
+    expect(colPage2.body.hasMore).toBe(false);
+    expect(colPage2.body.items[0].id).toBe(s1.body.snippet.id);
+
+    const uncatRes = await userA.get("/api/snippets?collectionId=uncategorized&lang=bash&q=Loose");
+    expect(uncatRes.status).toBe(200);
+    expect(uncatRes.body.items.map((item: { id: string }) => item.id)).toEqual([
+      s3.body.snippet.id,
+    ]);
+
+    // Blank collectionId query param is treated as unset (matches all)
+    const blankColRes = await userA.get("/api/snippets?collectionId=");
+    expect(blankColRes.status).toBe(200);
+    expect(blankColRes.body.total).toBe(3);
+
+    // Self-rename returns 200 without raising 409 or bumping updatedAt
+    const selfRenameBefore = listRes.body.items[0].updatedAt as string;
+    const selfRename = await userA.patch(`/api/collections/${dockerId}`).send({ name: "Docker" });
+    expect(selfRename.status).toBe(200);
+    expect(selfRename.body.collection.updatedAt).toBe(selfRenameBefore);
+
+    // Rename collection + duplicate rename -> 409 CONFLICT
+    const dupRename = await userA.patch(`/api/collections/${sqlId}`).send({ name: "Docker" });
+    expect(dupRename.status).toBe(409);
+    expect(dupRename.body.error.code).toBe("CONFLICT");
+
+    const renamed = await userA.patch(`/api/collections/${dockerId}`).send({ name: "Containers" });
+    expect(renamed.status).toBe(200);
+    expect(renamed.body.collection).toMatchObject({ name: "Containers", snippetCount: 2 });
+
+    // Omitting collectionId on PATCH preserves existing collection assignment
+    const preservedAssign = await userA
+      .patch(`/api/snippets/${s2.body.snippet.id}`)
+      .send({ title: "Docker Stats Updated" });
+    expect(preservedAssign.status).toBe(200);
+    expect(preservedAssign.body.snippet.collectionId).toBe(dockerId);
+
+    // Move snippet to null (uncategorized) via PATCH
+    const moved = await userA
+      .patch(`/api/snippets/${s2.body.snippet.id}`)
+      .send({ collectionId: null });
+    expect(moved.status).toBe(200);
+    expect(moved.body.snippet.collectionId).toBeNull();
+
+    // Uncategorized cursor pagination
+    const uncatPage1 = await userA.get("/api/snippets?collectionId=uncategorized&limit=1");
+    expect(uncatPage1.status).toBe(200);
+    expect(uncatPage1.body).toMatchObject({ total: 2, hasMore: true });
+    const uncatPage2 = await userA.get(
+      `/api/snippets?collectionId=uncategorized&cursor=${uncatPage1.body.nextCursor}&limit=1`
+    );
+    expect(uncatPage2.status).toBe(200);
+    expect(uncatPage2.body).toMatchObject({ total: 2, hasMore: false });
+
+    // Delete collection -> 204 & contained snippet preserved with collectionId: null (onDelete: SetNull)
+    const deleted = await userA.delete(`/api/collections/${dockerId}`);
+    expect(deleted.status).toBe(204);
+
+    const preserved = await userA.get(`/api/snippets/${s1.body.snippet.id}`);
+    expect(preserved.status).toBe(200);
+    expect(preserved.body.snippet.collectionId).toBeNull();
+
+    // Public share link remains accessible after collection deletion
+    const pubAfterDelete = await request(app).get(`/api/public/${shareId}`);
+    expect(pubAfterDelete.status).toBe(200);
+    expect(pubAfterDelete.body.snippet.collectionId).toBeUndefined();
+  });
 });

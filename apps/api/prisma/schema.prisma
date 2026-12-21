@@ -12,8 +12,21 @@ model User {
   name         String
   passwordHash String
   createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  updatedAt    DateTime     @updatedAt
   snippets     Snippet[]
+  collections  Collection[]
+}
+
+model Collection {
+  id        String    @id @default(cuid())
+  name      String
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  snippets  Snippet[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@unique([userId, name])
 }
 
 model Snippet {
@@ -25,11 +38,14 @@ model Snippet {
   tags      String[] @default([])
   isPublic  Boolean  @default(false)
   isPinned  Boolean  @default(false)
-  shareId   String?  @unique
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  shareId      String?     @unique
+  userId       String
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  collectionId String?
+  collection   Collection? @relation(fields: [collectionId], references: [id], onDelete: SetNull)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
 
   @@index([userId, isPinned, updatedAt])
+  @@index([userId, collectionId, isPinned, updatedAt])
 }
