@@ -303,14 +303,16 @@ export function useSnippets(enabled: boolean) {
   );
 
   const deleteSnippet = useCallback(
-    async (id: string) => {
-      if (deleteMutation.isPending) return;
+    async (id: string): Promise<boolean> => {
+      if (deleteMutation.isPending) return false;
 
       setActionError(null);
       try {
         await deleteMutation.mutateAsync(id);
+        return true;
       } catch (err) {
         setActionError(err instanceof Error ? err.message : "Failed to delete snippet");
+        return false;
       }
     },
     [deleteMutation]

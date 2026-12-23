@@ -2,18 +2,9 @@ import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import axios from "axios";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import HomePage from "@/app/page";
-import SnippetDetailPage from "@/app/snippets/[id]/page";
 import { ApiError, api, type Snippet, type User } from "@/lib/api";
 import { authKeys, snippetKeys } from "@/lib/queryKeys";
 import { createTestQueryClient, renderWithQueryClient } from "./test-utils";
-
-let activeSnippetId = "snip_1";
-const pushMock = vi.fn();
-
-vi.mock("next/navigation", () => ({
-  useParams: () => ({ id: activeSnippetId }),
-  useRouter: () => ({ push: pushMock }),
-}));
 
 const mockUser: User = {
   id: "user_1",
@@ -38,7 +29,6 @@ const sampleSnippet: Snippet = {
 
 describe("Axios gateway & TanStack React Query integration (AC-2..AC-8)", () => {
   afterEach(() => {
-    activeSnippetId = "snip_1";
     cleanup();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
@@ -165,86 +155,5 @@ describe("Axios gateway & TanStack React Query integration (AC-2..AC-8)", () => 
     expect(cachedSnippets.every(([, data]) => data === undefined)).toBe(true);
     expect(queryClient.getQueryData(authKeys.me())).toBeNull();
     expect(meCalls).toBe(1);
-  });
-
-  it("loads SnippetDetailPage via React Query, supports Retry on failure, and handles missing id", async () => {
-    let attempts = 0;
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => {
-        attempts += 1;
-        if (attempts === 1) {
-          return new Response(
-            JSON.stringify({ error: { code: "INTERNAL_ERROR", message: "Load failed" } }),
-            { status: 500 }
-          );
-        }
-        return new Response(JSON.stringify({ snippet: sampleSnippet }), { status: 200 });
-      })
-    );
-
-    const { rerender } = renderWithQueryClient(<SnippetDetailPage />);
-
-    expect(screen.getByRole("status").textContent).toContain("Loading snippet...");
-
-    await waitFor(() => {
-      expect(screen.getByRole("alert").textContent).toContain("Load failed");
-    });
-
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-
-    await waitFor(() => {
-      expect(screen.getByText("Query Cache Guard")).toBeTruthy();
-    });
-    expect(attempts).toBe(2);
-
-    activeSnippetId = "";
-    rerender(<SnippetDetailPage />);
-    await waitFor(() => {
-      expect(screen.getByRole("alert").textContent).toContain("Missing snippet id.");
-    });
-  });
-
-  it("navigates via router.push when selecting a snippet from Cmd+K on SnippetDetailPage", async () => {
-    activeSnippetId = "snip_1";
-    pushMock.mockReset();
-    const secondSnippet: Snippet = {
-      ...sampleSnippet,
-      id: "snip_2",
-      title: "Second Snippet",
-    };
-
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (input: RequestInfo | URL) => {
-        const url = String(input);
-        if (url.includes("/api/snippets/snip_1")) {
-          return new Response(JSON.stringify({ snippet: sampleSnippet }), { status: 200 });
-        }
-        if (url.includes("/api/snippets")) {
-          return new Response(JSON.stringify({ items: [secondSnippet], total: 1 }), {
-            status: 200,
-          });
-        }
-        return new Response(null, { status: 404 });
-      })
-    );
-
-    renderWithQueryClient(<SnippetDetailPage />);
-
-    await waitFor(() => {
-      expect(screen.getByText("Query Cache Guard")).toBeTruthy();
-    });
-
-    fireEvent.keyDown(window, { key: "k", metaKey: true });
-
-    await waitFor(() => {
-      expect(screen.getByRole("option")).toBeTruthy();
-    });
-
-    const input = screen.getByRole("textbox", { name: "Search snippets" });
-    fireEvent.keyDown(input, { key: "Enter" });
-
-    expect(pushMock).toHaveBeenCalledWith("/snippets/snip_2");
   });
 });

@@ -108,9 +108,11 @@ export function CreateSnippetModal({
       onClick={(e) => {
         if (e.target === e.currentTarget) handleClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-canvas/80 p-4 animate-ds-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-canvas/80 p-3 sm:p-4 animate-ds-fade-in"
     >
-      <div className={`w-full max-w-lg p-6 animate-ds-scale-in ${CARD_SURFACE_CLASS}`}>
+      <div
+        className={`max-h-[90dvh] w-full max-w-lg overflow-y-auto p-4 sm:p-6 animate-ds-scale-in ${CARD_SURFACE_CLASS}`}
+      >
         <h2
           id="create-snippet-title"
           className="mb-4 text-xl font-normal tracking-[-0.02em] text-ink"
@@ -128,13 +130,13 @@ export function CreateSnippetModal({
             disabled={saving}
             className={`w-full px-3 py-2 ${INPUT_SURFACE_CLASS}`}
           />
-          <div className="flex gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row">
             <select
               aria-label="Language"
               value={language}
               onChange={(e) => setLanguage(e.target.value)}
               disabled={saving}
-              className={`px-3 py-2 ${INPUT_SURFACE_CLASS}`}
+              className={`w-full px-3 py-2 sm:w-auto ${INPUT_SURFACE_CLASS}`}
             >
               {LANGUAGES.map((lang) => (
                 <option key={lang} value={lang}>
@@ -148,7 +150,7 @@ export function CreateSnippetModal({
                 value={collectionId}
                 onChange={(e) => setCollectionId(e.target.value)}
                 disabled={saving}
-                className={`max-w-44 px-3 py-2 ${INPUT_SURFACE_CLASS}`}
+                className={`w-full px-3 py-2 sm:max-w-44 ${INPUT_SURFACE_CLASS}`}
               >
                 <option value="">Uncategorized</option>
                 {collections.map((col) => (
@@ -165,7 +167,7 @@ export function CreateSnippetModal({
               value={tags}
               onChange={(e) => setTags(e.target.value)}
               disabled={saving}
-              className={`flex-1 px-3 py-2 ${INPUT_SURFACE_CLASS}`}
+              className={`w-full px-3 py-2 sm:flex-1 ${INPUT_SURFACE_CLASS}`}
             />
           </div>
           <textarea
@@ -192,19 +194,19 @@ export function CreateSnippetModal({
               {formError}
             </p>
           )}
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex flex-wrap justify-end gap-2 pt-2">
             <button
               type="button"
               disabled={saving}
               onClick={handleClose}
-              className={pillButtonClass("outline", "px-4 py-2 text-sm")}
+              className={pillButtonClass("outline", "min-h-10 px-4 py-2 text-sm sm:min-h-0")}
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className={pillButtonClass("primary", "px-4 py-2 text-sm")}
+              className={pillButtonClass("primary", "min-h-10 px-4 py-2 text-sm sm:min-h-0")}
             >
               {saving ? "Saving..." : "Save Snippet"}
             </button>

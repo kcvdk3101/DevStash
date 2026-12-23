@@ -72,10 +72,12 @@ export function PublicShareView({ snippet, loading, error, onRetry }: PublicShar
   const lineCount = snippet.content.split("\n").length;
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-12 animate-ds-fade-slide-up">
+    <main className="mx-auto max-w-3xl px-4 py-6 sm:py-12 animate-ds-fade-slide-up">
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-normal tracking-[-0.025em] text-ink">{snippet.title}</h1>
+        <div className="min-w-0 flex-1">
+          <h1 className="break-words text-2xl font-normal tracking-[-0.025em] text-ink sm:text-3xl">
+            {snippet.title}
+          </h1>
           <p className="mt-2 font-mono text-xs uppercase tracking-[0.08em] text-body-muted">
             Shared by {snippet.authorName || "Developer"} ·{" "}
             <span className={`inline-block rounded-full border px-2.5 py-0.5 ${langTech.badge}`}>

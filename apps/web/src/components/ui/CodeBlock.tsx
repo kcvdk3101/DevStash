@@ -2,7 +2,7 @@
 
 import { Check, Copy } from "lucide-react";
 import { Highlight } from "prism-react-renderer";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { pillButtonClass } from "@/components/ui/primitives";
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import { DEVSTASH_PRISM_THEME, normalizeSyntaxLanguage } from "@/lib/syntax";
@@ -90,6 +90,7 @@ export interface CodeBlockCopyButtonProps {
   copiedLabel?: string;
   ariaLabel?: string;
   copiedAriaLabel?: string;
+  onCopyError?: (message: string | null) => void;
   className?: string;
 }
 
@@ -102,9 +103,14 @@ export function CodeBlockCopyButton({
   copiedLabel = "Copied",
   ariaLabel = "Copy code block",
   copiedAriaLabel = "Copied code block",
+  onCopyError,
   className = "",
 }: CodeBlockCopyButtonProps) {
-  const { copied, copy } = useCopyToClipboard();
+  const { copied, copyError, copy } = useCopyToClipboard();
+
+  useEffect(() => {
+    onCopyError?.(copyError);
+  }, [copyError, onCopyError]);
   const visibleLabel = copied ? (label ? copiedLabel : undefined) : label;
   const accessibleLabel = copied ? copiedAriaLabel : ariaLabel;
 

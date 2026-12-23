@@ -1,8 +1,9 @@
 "use client";
 
-import { Check, Copy, Share2, Trash2 } from "lucide-react";
+import { ArrowLeft, Share2, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { ExternalLinkIcon, PinIcon } from "@/components/icons";
+import { useState } from "react";
+import { PinIcon } from "@/components/icons";
 import {
   CodeBlock,
   CodeBlockActions,
@@ -17,7 +18,6 @@ import {
   EYEBROW_MONO_CLASS,
   pillButtonClass,
 } from "@/components/ui/primitives";
-import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import type { Collection, Snippet } from "@/lib/api";
 import { getTechColor } from "@/lib/techColors";
 
@@ -33,6 +33,8 @@ export interface SnippetPreviewProps {
   collections?: Collection[];
   movingCollectionId?: string | null;
   onChangeCollection?: (snippet: Snippet, collectionId: string | null) => void;
+  className?: string;
+  onBack?: () => void;
 }
 
 /**
@@ -50,12 +52,26 @@ export function SnippetPreview({
   collections = [],
   movingCollectionId = null,
   onChangeCollection,
+  className = "",
+  onBack,
 }: SnippetPreviewProps) {
-  const { copied, copyError, copy } = useCopyToClipboard();
+  const [copyError, setCopyError] = useState<string | null>(null);
+
+  const backButton = onBack ? (
+    <button
+      type="button"
+      onClick={onBack}
+      className="mb-3 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-hairline bg-canvas-soft px-3 py-1.5 font-mono text-xs uppercase tracking-[0.08em] text-body transition-colors hover:border-border-hover hover:text-ink md:hidden"
+    >
+      <ArrowLeft className="h-3.5 w-3.5" />
+      Back to list
+    </button>
+  ) : null;
 
   if (!snippet) {
     return (
-      <main className="flex-1 overflow-y-auto p-6">
+      <main className={`min-w-0 flex-1 overflow-y-auto p-4 sm:p-6 ${className}`}>
+        {backButton}
         <div className="flex h-full items-center justify-center text-sm text-body-muted">
           Select a snippet or create a new one to get started.
         </div>
@@ -71,11 +87,14 @@ export function SnippetPreview({
   const lineCount = snippet.content.split("\n").length;
 
   return (
-    <main className="flex-1 overflow-y-auto p-6">
-      <div className="mx-auto max-w-3xl animate-ds-fade-slide-up">
-        <div className="mb-4 flex items-start justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-normal tracking-[-0.025em] text-ink">{snippet.title}</h1>
+    <main className={`min-w-0 flex-1 overflow-y-auto p-4 sm:p-6 ${className}`}>
+      {backButton}
+      <div className="@container mx-auto max-w-3xl animate-ds-fade-slide-up">
+        <div className="mb-4 flex flex-col gap-3 @[42rem]:flex-row @[42rem]:items-start @[42rem]:justify-between @[42rem]:gap-4">
+          <div className="min-w-0 flex-1">
+            <h1 className="break-words text-xl font-normal tracking-[-0.025em] text-ink sm:text-2xl">
+              {snippet.title}
+            </h1>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <span
                 className={`rounded-full border px-2.5 py-0.5 font-mono text-xs uppercase tracking-[0.08em] ${langTech.badge}`}
@@ -109,15 +128,7 @@ export function SnippetPreview({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <Link
-              href={`/snippets/${snippet.id}`}
-              aria-label="Open snippet detail"
-              title="Open snippet detail"
-              className={pillButtonClass("iconOutline")}
-            >
-              <ExternalLinkIcon className="h-4 w-4" />
-            </Link>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
             <button
               type="button"
               disabled={isPinning || isDeleting}
@@ -129,21 +140,6 @@ export function SnippetPreview({
             >
               <PinIcon className="h-3.5 w-3.5" />
               {snippet.isPinned ? "Pinned" : "Pin"}
-            </button>
-            <button
-              type="button"
-              onClick={() => void copy(snippet.content)}
-              className={pillButtonClass(
-                copied ? "copySuccess" : "copy",
-                "flex items-center gap-1.5"
-              )}
-            >
-              {copied ? (
-                <Check className="h-3.5 w-3.5 animate-ds-pop" />
-              ) : (
-                <Copy className="h-3.5 w-3.5" />
-              )}
-              {copied ? "Copied" : "Copy"}
             </button>
             <button
               type="button"
@@ -187,7 +183,7 @@ export function SnippetPreview({
         )}
 
         {snippet.isPublic && snippet.shareId && (
-          <div className="mb-4 rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-3 py-2 font-mono text-xs text-emerald-200">
+          <div className="mb-4 break-all rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-3 py-2 font-mono text-xs text-emerald-200">
             Public link:{" "}
             <Link href={`/s/${snippet.shareId}`} className="text-ink underline">
               /s/{snippet.shareId}
@@ -201,7 +197,7 @@ export function SnippetPreview({
               {`${snippet.language} · ${lineCount} ${lineCount === 1 ? "line" : "lines"}`}
             </CodeBlockTitle>
             <CodeBlockActions>
-              <CodeBlockCopyButton value={snippet.content} />
+              <CodeBlockCopyButton value={snippet.content} onCopyError={setCopyError} />
             </CodeBlockActions>
           </CodeBlockHeader>
           <CodeBlockContent code={snippet.content} language={snippet.language} />

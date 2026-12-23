@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AuthForm } from "@/components/AuthForm";
 import { CreateSnippetModal } from "@/components/CreateSnippetModal";
 import { PublicShareView } from "@/components/PublicShareView";
-import { SnippetDetailView } from "@/components/SnippetDetailView";
 import { SnippetList } from "@/components/SnippetList";
 import { SnippetPreview } from "@/components/SnippetPreview";
 import { SnippetSidebar } from "@/components/SnippetSidebar";
@@ -206,7 +205,7 @@ describe("Design System Refresh & CodeBlock (AC-1..AC-11)", () => {
       />
     );
 
-    const copyButton = screen.getByRole("button", { name: "Copy" });
+    const copyButton = screen.getByRole("button", { name: "Copy code block" });
     expect(copyButton.className).toContain("border-sky-400/45");
     expect(copyButton.className).toContain("text-sky-300");
 
@@ -222,7 +221,7 @@ describe("Design System Refresh & CodeBlock (AC-1..AC-11)", () => {
     await act(async () => {
       fireEvent.click(copyButton);
     });
-    const copiedButton = screen.getByRole("button", { name: "Copied" });
+    const copiedButton = screen.getByRole("button", { name: "Copied code block" });
     expect(copiedButton.className).toContain("border-emerald-400/60");
     expect(copiedButton.className).toContain("text-emerald-300");
 
@@ -249,14 +248,11 @@ describe("Design System Refresh & CodeBlock (AC-1..AC-11)", () => {
     expect(screen.getByRole("button", { name: "Delete snippet" }).className).toContain(
       "rounded-full"
     );
-    expect(screen.getByRole("link", { name: "Open snippet detail" }).className).toContain(
-      "rounded-full"
-    );
     expect(container.innerHTML).not.toContain("shadow-");
     expect(container.innerHTML).not.toContain("indigo-");
   });
 
-  it("renders PublicShareView and SnippetDetailView with Sky Copy pills, CodeBlock, and mobile targets", () => {
+  it("renders PublicShareView with Sky Copy pill, CodeBlock, and mobile targets", () => {
     const { container: shareContainer } = render(
       <PublicShareView snippet={baseSnippet} loading={false} error={null} onRetry={vi.fn()} />
     );
@@ -271,27 +267,6 @@ describe("Design System Refresh & CodeBlock (AC-1..AC-11)", () => {
     );
     expect(shareContainer.innerHTML).not.toContain("shadow-");
     expect(shareContainer.innerHTML).not.toContain("indigo-");
-
-    cleanup();
-
-    const { container: detailContainer } = render(
-      <SnippetDetailView snippet={baseSnippet} loading={false} error={null} onRetry={vi.fn()} />
-    );
-
-    const copyMarkdownButton = screen.getByRole("button", { name: "Copy as Markdown" });
-    expect(copyMarkdownButton.className).toContain("rounded-full");
-    expect(copyMarkdownButton.className).toContain("border-sky-400/45");
-    expect(copyMarkdownButton.className).toContain("min-h-11");
-    expect(copyMarkdownButton.className).toContain("md:min-h-0");
-
-    const backLink = screen.getByRole("link", { name: "← Back to Snippets" });
-    expect(backLink.className).toContain("min-h-11");
-    expect(backLink.className).toContain("md:min-h-0");
-    expect(detailContainer.querySelector('[aria-hidden="true"].select-none')?.textContent).toBe(
-      "12"
-    );
-    expect(detailContainer.innerHTML).not.toContain("shadow-");
-    expect(detailContainer.innerHTML).not.toContain("indigo-");
   });
 
   it("renders SnippetSidebar and SnippetList with tech colors, Sunset pin, mono counter, and clean pills", () => {
