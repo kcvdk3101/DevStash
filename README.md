@@ -85,7 +85,7 @@ DevStash/
 ## Quick Start
 
 ### Prerequisites
-- **Node.js** `>= 22` and **pnpm** `12.8.1`
+- **Node.js** `>= 22` and **pnpm** `12.30.1`
 - **PostgreSQL 16** running locally
 
 ### 1. Create local databases
