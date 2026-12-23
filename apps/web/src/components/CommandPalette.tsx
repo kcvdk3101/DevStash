@@ -84,7 +84,7 @@ export function CommandPalette({ enabled, onSelectSnippet }: CommandPaletteProps
       onClick={(e) => {
         if (e.target === e.currentTarget) closePalette();
       }}
-      className="fixed inset-0 z-50 flex items-start justify-center bg-canvas/80 px-4 pt-[12vh] animate-ds-fade-in"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-canvas/80 px-3 pt-[8vh] sm:px-4 sm:pt-[12vh] animate-ds-fade-in"
     >
       <div
         className={`w-full max-w-2xl overflow-hidden animate-ds-scale-in ${CARD_SURFACE_CLASS}`}
@@ -115,7 +115,7 @@ export function CommandPalette({ enabled, onSelectSnippet }: CommandPaletteProps
           </p>
         )}
 
-        <div className="max-h-96 overflow-y-auto p-2">
+        <div className="max-h-[60dvh] overflow-y-auto p-2 sm:max-h-96">
           {loading ? (
             <div role="status" aria-live="polite" className="space-y-2 p-2">
               <div className="h-10 animate-pulse rounded-lg bg-canvas-soft" />

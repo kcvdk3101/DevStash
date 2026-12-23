@@ -25,6 +25,7 @@ export interface SnippetListProps {
   onLoadMore?: () => void;
   onClearFilters: () => void;
   onNewSnippet: () => void;
+  className?: string;
 }
 
 /**
@@ -49,6 +50,7 @@ export function SnippetList({
   onLoadMore,
   onClearFilters,
   onNewSnippet,
+  className = "",
 }: SnippetListProps) {
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const onLoadMoreRef = useRef(onLoadMore);
@@ -89,7 +91,10 @@ export function SnippetList({
   const resolvedTotal = Math.max(total ?? snippets.length, snippets.length);
 
   return (
-    <section className="flex w-80 flex-col border-r border-hairline bg-canvas-rail">
+    <section
+      aria-label="Snippet list"
+      className={`flex min-w-0 flex-col border-hairline bg-canvas-rail md:w-72 md:shrink-0 md:border-r lg:w-80 ${className}`}
+    >
       <div className="border-b border-hairline p-3">
         <div className="flex items-center gap-2 rounded-lg border border-hairline bg-canvas-soft px-3 py-2 transition-colors hover:border-border-hover focus-within:border-sky-400/70 focus-within:ring-2 focus-within:ring-sky-400/15">
           <Search className="h-4 w-4 text-body-muted" />

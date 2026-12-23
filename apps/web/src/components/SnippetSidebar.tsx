@@ -1,6 +1,6 @@
 "use client";
 
-import { Code2, LogOut, Plus } from "lucide-react";
+import { Code2, LogOut, Plus, X } from "lucide-react";
 import { CollectionSidebarSection } from "@/components/CollectionSidebarSection";
 import { EYEBROW_MONO_CLASS, pillButtonClass } from "@/components/ui/primitives";
 import type { Collection, User } from "@/lib/api";
@@ -32,6 +32,8 @@ export interface SnippetSidebarProps {
   onCreateCollection?: (name: string) => Promise<Collection | null>;
   onRenameCollection?: (id: string, name: string) => Promise<Collection | null>;
   onDeleteCollection?: (id: string) => Promise<boolean>;
+  mobileOpen?: boolean;
+  onCloseMobile?: () => void;
 }
 
 /**
@@ -62,12 +64,32 @@ export function SnippetSidebar({
   onCreateCollection,
   onRenameCollection,
   onDeleteCollection,
+  mobileOpen = false,
+  onCloseMobile,
 }: SnippetSidebarProps) {
   return (
-    <aside className="flex w-56 flex-col border-r border-hairline bg-canvas-rail p-4">
-      <div className="mb-5 flex items-center gap-2">
-        <Code2 className="h-5 w-5 text-ink" />
-        <span className="text-base font-normal tracking-[-0.02em] text-ink">DevStash</span>
+    <aside
+      id="dashboard-sidebar"
+      aria-label="Workspace navigation"
+      className={`fixed inset-y-0 left-0 z-40 flex h-full w-64 max-w-[85vw] shrink-0 flex-col border-r border-hairline bg-canvas-rail p-4 transition-transform duration-200 ease-out lg:static lg:z-auto lg:w-56 lg:max-w-none lg:translate-x-0 ${
+        mobileOpen ? "translate-x-0" : "-translate-x-full"
+      }`}
+    >
+      <div className="mb-5 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <Code2 className="h-5 w-5 text-ink" />
+          <span className="text-base font-normal tracking-[-0.02em] text-ink">DevStash</span>
+        </div>
+        {onCloseMobile && (
+          <button
+            type="button"
+            onClick={onCloseMobile}
+            aria-label="Close navigation menu"
+            className={pillButtonClass("iconGhost", "lg:hidden")}
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )}
       </div>
       <div className="mb-5">
         <button

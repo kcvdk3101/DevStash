@@ -482,7 +482,7 @@ describe("HomePage refactored flows (AC-1..AC-7)", () => {
     fireEvent.click(screen.getByRole("button", { name: /Second Snippet/i }));
     expect(screen.queryByRole("alert")).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+    fireEvent.click(screen.getByRole("button", { name: "Copy code block" }));
     await waitFor(() => {
       expect(screen.getByRole("status").textContent).toBe(
         "Clipboard is unavailable in this browser context."
