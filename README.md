@@ -8,6 +8,7 @@
 
 <p>
   <a href="https://github.com/kcvdk3101/DevStash/actions/workflows/ci.yml"><img src="https://github.com/kcvdk3101/DevStash/actions/workflows/ci.yml/badge.svg" alt="CI Status" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-0a0a0a" alt="License: MIT" /></a>
   <img src="https://img.shields.io/badge/Next.js-16.5-0a0a0a?logo=next.js&logoColor=white" alt="Next.js 16.5" />
   <img src="https://img.shields.io/badge/React-19-0a0a0a?logo=react&logoColor=61dafb" alt="React 19" />
   <img src="https://img.shields.io/badge/Express-5.3-0a0a0a?logo=express&logoColor=white" alt="Express 5.3" />
