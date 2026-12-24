@@ -1,6 +1,7 @@
 {
   "name": "devstash",
   "private": true,
+  "license": "MIT",
   "packageManager": "pnpm@12.30.1",
   "engines": {
     "node": ">=22.0.0"
