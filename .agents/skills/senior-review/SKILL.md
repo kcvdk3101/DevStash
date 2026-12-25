@@ -19,8 +19,10 @@ Review the current diff (`git diff`) or the specified files. Detailed checks are
 3. **Architecture & performance:** web god components (logic mixed with UI), redundant `useEffect`,
    state not colocated; api fat route handlers, unbounded `findMany()` filtered in JS, N+1 queries.
 4. **Code quality:** no duplicated logic, shallow nesting, clear error codes, no `any`.
-5. **Tests:** every new behavior and failure mode is covered.
-6. **Verification:** run `pnpm lint`, `pnpm typecheck`, `pnpm test` and report exact results.
+5. **Docs, GitHub templates & repo config:** verify claims against source-of-truth files, real GitHub
+   click/render semantics, public security disclosure hygiene, and external contributor usability.
+6. **Tests:** every new behavior and failure mode is covered.
+7. **Verification:** run `pnpm lint`, `pnpm typecheck`, `pnpm test` and report exact results.
 
 ## Output format
 Group findings by **Must Fix**, **Should Improve**, **Nice to Have**, citing exact file paths and

@@ -1,0 +1,57 @@
+name: Feature Request
+description: Propose a new feature, enhancement, or architecture improvement for DevStash.
+title: "[Feature Name] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form to propose a new feature or enhancement. Non-trivial changes follow DevStash's spec-driven workflow (`docs/specs/`) with numbered Gherkin Acceptance Criteria.
+
+        Please replace `[Feature Name]` in the title with a concise feature or initiative name (for example, `[Pin Snippets] Add keyboard shortcut`).
+  - type: dropdown
+    id: layer
+    attributes:
+      label: Scope / Layer
+      description: Which layer(s) does this feature touch?
+      options:
+        - Full-stack (API + Web)
+        - Backend (apps/api)
+        - Frontend (apps/web)
+        - Database / Prisma
+        - Tooling / CI / Docs
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem & Goal
+      description: What problem does this solve, and why does it matter for DevStash users?
+      placeholder: Describe the user need or developer workflow pain point...
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Outline the intended behavior, UI/API shape, or UX flow.
+      placeholder: Describe how the feature should work...
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Acceptance Criteria (Gherkin)
+      description: List numbered, testable criteria using Given / When / Then.
+      placeholder: |
+        - **AC-1:** Given ..., When ..., Then ...
+        - **AC-2:** Given ..., When ..., Then ...
+    validations:
+      required: false
+  - type: textarea
+    id: non_goals
+    attributes:
+      label: Non-Goals / Additional Context
+      description: Anything explicitly out of scope, design references, or related specs (`docs/specs/`).
+    validations:
+      required: false

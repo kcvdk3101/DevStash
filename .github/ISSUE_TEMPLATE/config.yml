@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Feature Specs
+    url: https://github.com/kcvdk3101/DevStash/tree/main/docs/specs
+    about: Browse existing technical specs and accepted feature designs before proposing a new change.
+  - name: Contributing Guidelines
+    url: https://github.com/kcvdk3101/DevStash/blob/main/CONTRIBUTING.md
+    about: Read local setup pointers, conventions, and the PR workflow.
