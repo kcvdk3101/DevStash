@@ -1,11 +1,14 @@
 "use client";
 
 import { Code2, LogOut, Plus, X } from "lucide-react";
+import { useState } from "react";
 import { CollectionSidebarSection } from "@/components/CollectionSidebarSection";
 import { EYEBROW_MONO_CLASS, pillButtonClass } from "@/components/ui/primitives";
 import type { Collection, User } from "@/lib/api";
 import { LANGUAGES } from "@/lib/snippets";
 import { getTechColor } from "@/lib/techColors";
+
+const TAGS_COLLAPSED_LIMIT = 10;
 
 export interface SnippetSidebarProps {
   user: User;
@@ -67,11 +70,21 @@ export function SnippetSidebar({
   mobileOpen = false,
   onCloseMobile,
 }: SnippetSidebarProps) {
+  const [showAllTags, setShowAllTags] = useState(false);
+
+  const collapsedTags = allTags.slice(0, TAGS_COLLAPSED_LIMIT);
+  const visibleTags =
+    showAllTags || allTags.length <= TAGS_COLLAPSED_LIMIT
+      ? allTags
+      : tagFilter && allTags.includes(tagFilter) && !collapsedTags.includes(tagFilter)
+        ? [...collapsedTags, tagFilter]
+        : collapsedTags;
+
   return (
     <aside
       id="dashboard-sidebar"
       aria-label="Workspace navigation"
-      className={`fixed inset-y-0 left-0 z-40 flex h-full w-64 max-w-[85vw] shrink-0 flex-col border-r border-hairline bg-canvas-rail p-4 transition-transform duration-200 ease-out lg:static lg:z-auto lg:w-56 lg:max-w-none lg:translate-x-0 ${
+      className={`fixed inset-y-0 left-0 z-40 flex h-full w-64 max-w-[85vw] shrink-0 flex-col border-r border-hairline bg-canvas p-4 transition-transform duration-200 ease-out lg:static lg:z-auto lg:w-56 lg:max-w-none lg:translate-x-0 ${
         mobileOpen ? "translate-x-0" : "-translate-x-full"
       }`}
     >
@@ -162,7 +175,7 @@ export function SnippetSidebar({
         <div>
           <p className={`mb-2 ${EYEBROW_MONO_CLASS}`}>Tags</p>
           <div className="flex flex-wrap gap-1.5">
-            {allTags.map((tag) => {
+            {visibleTags.map((tag) => {
               const tech = getTechColor(tag);
               return (
                 <button
@@ -170,7 +183,9 @@ export function SnippetSidebar({
                   type="button"
                   onClick={() => onToggleTag(tag)}
                   className={`rounded-full border px-2.5 py-0.5 font-mono text-xs transition-all duration-150 active:scale-[0.97] ${
-                    tagFilter === tag ? tech.activeBadge : `${tech.badge} hover:border-ink/60`
+                    tagFilter === tag
+                      ? tech.activeBadge
+                      : "border-hairline bg-canvas-soft/50 text-body-muted hover:border-border-hover hover:bg-canvas-soft hover:text-ink"
                   }`}
                 >
                   #{tag}
@@ -178,6 +193,15 @@ export function SnippetSidebar({
               );
             })}
           </div>
+          {allTags.length > TAGS_COLLAPSED_LIMIT && (
+            <button
+              type="button"
+              onClick={() => setShowAllTags((prev) => !prev)}
+              className="mt-2 font-mono text-[11px] uppercase tracking-[0.08em] text-body-muted transition-colors hover:text-ink"
+            >
+              {showAllTags ? "Show less" : `Show all (${allTags.length})`}
+            </button>
+          )}
         </div>
       </div>
 

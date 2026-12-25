@@ -1,8 +1,10 @@
 "use client";
 
+import { X } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
   CARD_SURFACE_CLASS,
+  EYEBROW_MONO_CLASS,
   INPUT_SURFACE_CLASS,
   pillButtonClass,
 } from "@/components/ui/primitives";
@@ -111,84 +113,131 @@ export function CreateSnippetModal({
       className="fixed inset-0 z-50 flex items-center justify-center bg-canvas/80 p-3 sm:p-4 animate-ds-fade-in"
     >
       <div
-        className={`max-h-[90dvh] w-full max-w-lg overflow-y-auto p-4 sm:p-6 animate-ds-scale-in ${CARD_SURFACE_CLASS}`}
+        className={`max-h-[90dvh] w-full max-w-2xl overflow-y-auto p-4 sm:p-6 animate-ds-scale-in ${CARD_SURFACE_CLASS}`}
       >
-        <h2
-          id="create-snippet-title"
-          className="mb-4 text-xl font-normal tracking-[-0.02em] text-ink"
-        >
-          New Snippet
-        </h2>
-        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3">
-          <input
-            type="text"
-            aria-label="Title"
-            placeholder="Title"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            required
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <h2
+            id="create-snippet-title"
+            className="text-xl font-normal tracking-[-0.02em] text-ink"
+          >
+            New Snippet
+          </h2>
+          <button
+            type="button"
+            aria-label="Close modal"
             disabled={saving}
-            className={`w-full px-3 py-2 ${INPUT_SURFACE_CLASS}`}
-          />
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <select
-              aria-label="Language"
-              value={language}
-              onChange={(e) => setLanguage(e.target.value)}
+            onClick={handleClose}
+            className={pillButtonClass("iconGhost")}
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+          <div className="space-y-1.5">
+            <label htmlFor="create-snippet-title-input" className={`block ${EYEBROW_MONO_CLASS}`}>
+              Title
+            </label>
+            <input
+              id="create-snippet-title-input"
+              type="text"
+              placeholder="Title"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              required
               disabled={saving}
-              className={`w-full px-3 py-2 sm:w-auto ${INPUT_SURFACE_CLASS}`}
-            >
-              {LANGUAGES.map((lang) => (
-                <option key={lang} value={lang}>
-                  {lang}
-                </option>
-              ))}
-            </select>
-            {collections !== undefined && (
+              className={`w-full px-3 py-2 ${INPUT_SURFACE_CLASS}`}
+            />
+          </div>
+          <div
+            className={
+              collections !== undefined
+                ? "grid grid-cols-1 gap-3 sm:grid-cols-2"
+                : "grid grid-cols-1 gap-3"
+            }
+          >
+            <div className="space-y-1.5">
+              <label htmlFor="create-snippet-language" className={`block ${EYEBROW_MONO_CLASS}`}>
+                Language
+              </label>
               <select
-                aria-label="Collection"
-                value={collectionId}
-                onChange={(e) => setCollectionId(e.target.value)}
+                id="create-snippet-language"
+                value={language}
+                onChange={(e) => setLanguage(e.target.value)}
                 disabled={saving}
-                className={`w-full px-3 py-2 sm:max-w-44 ${INPUT_SURFACE_CLASS}`}
+                className={`w-full px-3 py-2 ${INPUT_SURFACE_CLASS}`}
               >
-                <option value="">Uncategorized</option>
-                {collections.map((col) => (
-                  <option key={col.id} value={col.id}>
-                    {col.name}
+                {LANGUAGES.map((lang) => (
+                  <option key={lang} value={lang}>
+                    {lang}
                   </option>
                 ))}
               </select>
+            </div>
+            {collections !== undefined && (
+              <div className="space-y-1.5">
+                <label htmlFor="create-snippet-collection" className={`block ${EYEBROW_MONO_CLASS}`}>
+                  Collection
+                </label>
+                <select
+                  id="create-snippet-collection"
+                  value={collectionId}
+                  onChange={(e) => setCollectionId(e.target.value)}
+                  disabled={saving}
+                  className={`w-full px-3 py-2 ${INPUT_SURFACE_CLASS}`}
+                >
+                  <option value="">Uncategorized</option>
+                  {collections.map((col) => (
+                    <option key={col.id} value={col.id}>
+                      {col.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
             )}
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor="create-snippet-tags" className={`block ${EYEBROW_MONO_CLASS}`}>
+              Tags
+            </label>
             <input
+              id="create-snippet-tags"
               type="text"
-              aria-label="Tags"
               placeholder="Tags (comma-separated: docker, ops)"
               value={tags}
               onChange={(e) => setTags(e.target.value)}
               disabled={saving}
-              className={`w-full px-3 py-2 sm:flex-1 ${INPUT_SURFACE_CLASS}`}
+              className={`w-full px-3 py-2 ${INPUT_SURFACE_CLASS}`}
             />
           </div>
-          <textarea
-            aria-label="Snippet content"
-            placeholder="Paste code or command..."
-            rows={7}
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            required
-            disabled={saving}
-            className={`w-full p-3 font-mono ${INPUT_SURFACE_CLASS}`}
-          />
-          <textarea
-            aria-label="Runbook notes"
-            placeholder="Runbook notes (optional)"
-            rows={2}
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            disabled={saving}
-            className={`w-full p-3 ${INPUT_SURFACE_CLASS}`}
-          />
+          <div className="space-y-1.5">
+            <label htmlFor="create-snippet-content" className={`block ${EYEBROW_MONO_CLASS}`}>
+              Snippet content
+            </label>
+            <textarea
+              id="create-snippet-content"
+              placeholder="Paste code or command..."
+              rows={10}
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              required
+              disabled={saving}
+              className={`w-full p-3 font-mono ${INPUT_SURFACE_CLASS}`}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor="create-snippet-notes" className={`block ${EYEBROW_MONO_CLASS}`}>
+              Runbook Notes
+            </label>
+            <textarea
+              id="create-snippet-notes"
+              placeholder="Runbook notes (optional)"
+              rows={3}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              disabled={saving}
+              className={`w-full p-3 ${INPUT_SURFACE_CLASS}`}
+            />
+          </div>
           {formError && (
             <p role="alert" className="text-xs text-rose-400">
               {formError}

@@ -1,11 +1,13 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { PinIcon } from "@/components/icons";
 import { ERROR_ALERT_CLASS, pillButtonClass } from "@/components/ui/primitives";
 import type { Snippet } from "@/lib/api";
 import { getTechColor } from "@/lib/techColors";
+
+const MAX_VISIBLE_CARD_TAGS = 3;
 
 export interface SnippetListProps {
   snippets: Snippet[];
@@ -106,6 +108,20 @@ export function SnippetList({
             onChange={(e) => onQueryChange(e.target.value)}
             className="w-full bg-transparent text-xs text-ink outline-none placeholder:text-body-muted"
           />
+          {query.length > 0 ? (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => onQueryChange("")}
+              className="shrink-0 rounded-full p-0.5 text-body-muted transition-colors hover:bg-canvas-mid hover:text-ink"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          ) : (
+            <kbd className="hidden shrink-0 rounded-full border border-hairline bg-canvas-card px-1.5 py-0.5 font-mono text-[10px] text-body-muted sm:inline-block">
+              ⌘K
+            </kbd>
+          )}
         </div>
         {isFiltering && (
           <p
@@ -171,6 +187,8 @@ export function SnippetList({
               {snippets.map((snippet) => {
                 const tech = getTechColor(snippet.language);
                 const isSelected = snippet.id === selectedId;
+                const visibleTags = snippet.tags.slice(0, MAX_VISIBLE_CARD_TAGS);
+                const hiddenTagCount = Math.max(0, snippet.tags.length - MAX_VISIBLE_CARD_TAGS);
                 return (
                   <button
                     key={snippet.id}
@@ -182,40 +200,37 @@ export function SnippetList({
                         : "border-hairline bg-canvas-card/40 hover:border-border-hover hover:bg-canvas-soft"
                     }`}
                   >
-                    <div className="mb-1.5 flex items-center justify-between gap-2">
-                      <span className="flex min-w-0 items-center gap-1.5">
-                        {snippet.isPinned && (
-                          <span
-                            title="Pinned"
-                            aria-label="Pinned"
-                            className="shrink-0 text-accent-sunset"
-                          >
-                            <PinIcon className="h-3 w-3" />
-                          </span>
-                        )}
-                        <span className="truncate text-sm font-normal text-ink">
-                          {snippet.title}
+                    <div className="flex items-center gap-1.5">
+                      {snippet.isPinned && (
+                        <span
+                          title="Pinned"
+                          aria-label="Pinned"
+                          className="shrink-0 text-accent-sunset"
+                        >
+                          <PinIcon className="h-3 w-3" />
                         </span>
-                      </span>
-                      <span
-                        className={`rounded-full border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.06em] ${tech.badge}`}
-                      >
-                        {snippet.language}
+                      )}
+                      <span className="truncate text-sm font-normal text-ink">
+                        {snippet.title}
                       </span>
                     </div>
-                    <div className="flex flex-wrap gap-1">
-                      {snippet.tags.map((tag) => {
-                        const tagTech = getTechColor(tag);
-                        return (
+                    {visibleTags.length > 0 && (
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        {visibleTags.map((tag) => (
                           <span
                             key={tag}
-                            className={`rounded-full border px-2 py-0.5 font-mono text-[10px] ${tagTech.badge}`}
+                            className="rounded-full border border-hairline bg-canvas-soft/60 px-2 py-0.5 font-mono text-[10px] text-body-muted"
                           >
                             #{tag}
                           </span>
-                        );
-                      })}
-                    </div>
+                        ))}
+                        {hiddenTagCount > 0 && (
+                          <span className="font-mono text-[10px] text-body-muted">
+                            +{hiddenTagCount}
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </button>
                 );
               })}

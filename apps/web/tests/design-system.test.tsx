@@ -289,9 +289,9 @@ describe("Design System Refresh & CodeBlock (AC-1..AC-11)", () => {
       "border-sky-400/80"
     );
     expect(screen.getByRole("button", { name: "#docker" }).className).toContain("border-cyan-400/80");
-    expect(screen.getByRole("button", { name: "#postgres" }).className).toContain(
-      "border-violet-400/40"
-    );
+    const unselectedTag = screen.getByRole("button", { name: "#postgres" });
+    expect(unselectedTag.className).toContain("border-hairline");
+    expect(unselectedTag.className).toContain("text-body-muted");
 
     const { container } = render(
       <SnippetList
@@ -328,12 +328,13 @@ describe("Design System Refresh & CodeBlock (AC-1..AC-11)", () => {
     expect(container.innerHTML).not.toContain("indigo-");
   });
 
-  it("renders CreateSnippetModal with hairline card surface, animations, and pill action buttons", () => {
+  it("renders CreateSnippetModal with hairline card surface, animations, labels, close button, and pill action buttons", () => {
+    const onClose = vi.fn();
     const { container } = render(
       <CreateSnippetModal
         open={true}
         saving={false}
-        onClose={vi.fn()}
+        onClose={onClose}
         onCreate={vi.fn(async () => baseSnippet)}
       />
     );
@@ -341,10 +342,169 @@ describe("Design System Refresh & CodeBlock (AC-1..AC-11)", () => {
     const dialog = screen.getByRole("dialog");
     expect(dialog.className).toContain("animate-ds-fade-in");
     expect(dialog.innerHTML).toContain("bg-canvas-card");
+    expect(dialog.innerHTML).toContain("max-w-2xl");
     expect(dialog.innerHTML).toContain("animate-ds-scale-in");
+    expect(screen.getByText("Title")).toBeTruthy();
+    expect(screen.getByText("Language")).toBeTruthy();
+    expect(screen.getByText("Tags")).toBeTruthy();
+    expect(screen.getByText("Snippet content")).toBeTruthy();
+    expect(screen.getByText("Runbook Notes")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Save Snippet" }).className).toContain("bg-primary");
     expect(screen.getByRole("button", { name: "Cancel" }).className).toContain("rounded-full");
+    fireEvent.click(screen.getByRole("button", { name: "Close modal" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
     expect(container.innerHTML).not.toContain("shadow-");
     expect(container.innerHTML).not.toContain("indigo-");
+  });
+
+  it("renders SnippetPreview copy-link action, max-w-4xl container, and empty state guidance", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+
+    const { rerender, container } = render(
+      <SnippetPreview
+        snippet={baseSnippet}
+        pinningId={null}
+        sharingId={null}
+        deletingId={null}
+        actionError={null}
+        onTogglePin={vi.fn()}
+        onToggleShare={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    expect(container.innerHTML).toContain("max-w-4xl");
+    const copyLinkBtn = screen.getByRole("button", { name: "Copy link" });
+    await act(async () => {
+      fireEvent.click(copyLinkBtn);
+    });
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/s/${baseSnippet.shareId}`);
+    expect(screen.getByRole("button", { name: "Copied link" })).toBeTruthy();
+
+    writeText.mockRejectedValueOnce(new Error("Clipboard denied"));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Copied link" }));
+    });
+    expect(screen.getByRole("status").textContent).toContain("Failed to copy share link.");
+
+    rerender(
+      <SnippetPreview
+        snippet={null}
+        pinningId={null}
+        sharingId={null}
+        deletingId={null}
+        actionError={null}
+        onTogglePin={vi.fn()}
+        onToggleShare={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText("Select a snippet or create a new one to get started.")).toBeTruthy();
+    expect(screen.getByText("Press ⌘K / Ctrl+K to search")).toBeTruthy();
+  });
+
+  it("collapses SnippetSidebar tags past 10, keeps active tag visible, and expands on click", () => {
+    const manyTags = Array.from({ length: 12 }, (_, idx) => `tag-${idx + 1}`);
+    render(
+      <SnippetSidebar
+        user={demoUser}
+        langFilter=""
+        tagFilter="tag-12"
+        allTags={manyTags}
+        loggingOut={false}
+        logoutError={null}
+        onNewSnippet={vi.fn()}
+        onSelectLang={vi.fn()}
+        onToggleTag={vi.fn()}
+        onLogout={vi.fn()}
+      />
+    );
+
+    expect(screen.getByRole("button", { name: "#tag-1" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "#tag-10" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "#tag-11" })).toBeNull();
+    expect(screen.getByRole("button", { name: "#tag-12" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Show all (12)" }));
+    expect(screen.getByRole("button", { name: "#tag-11" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Show less" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Show less" }));
+    expect(screen.queryByRole("button", { name: "#tag-11" })).toBeNull();
+  });
+
+  it("caps SnippetList card tags at 3, shows ⌘K hint when empty, and clears search query", () => {
+    const onQueryChange = vi.fn();
+    const { rerender } = render(
+      <SnippetList
+        snippets={[{ ...baseSnippet, tags: ["one", "two", "three", "four", "five"] }]}
+        total={1}
+        selectedId={null}
+        query=""
+        loading={false}
+        error={null}
+        hasActiveFilters={false}
+        onQueryChange={onQueryChange}
+        onSelect={vi.fn()}
+        onRetry={vi.fn()}
+        onClearFilters={vi.fn()}
+        onNewSnippet={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByText("sql")).toBeNull();
+    expect(screen.getByText("#one")).toBeTruthy();
+    expect(screen.getByText("#three")).toBeTruthy();
+    expect(screen.queryByText("#four")).toBeNull();
+    expect(screen.getByText("+2")).toBeTruthy();
+    expect(screen.getByText("⌘K")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Clear search" })).toBeNull();
+
+    rerender(
+      <SnippetList
+        snippets={[{ ...baseSnippet, tags: ["one", "two", "three", "four", "five"] }]}
+        total={1}
+        selectedId={null}
+        query="postgres"
+        loading={false}
+        error={null}
+        hasActiveFilters={true}
+        onQueryChange={onQueryChange}
+        onSelect={vi.fn()}
+        onRetry={vi.fn()}
+        onClearFilters={vi.fn()}
+        onNewSnippet={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByText("⌘K")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(onQueryChange).toHaveBeenCalledWith("");
+
+    rerender(
+      <SnippetList
+        snippets={[{ ...baseSnippet, id: "snip_no_tags", title: "Untagged Note", tags: [] }]}
+        total={1}
+        selectedId={null}
+        query=""
+        loading={false}
+        error={null}
+        hasActiveFilters={false}
+        onQueryChange={onQueryChange}
+        onSelect={vi.fn()}
+        onRetry={vi.fn()}
+        onClearFilters={vi.fn()}
+        onNewSnippet={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText("Untagged Note")).toBeTruthy();
+    expect(screen.queryByText(/^#/)).toBeNull();
+    expect(screen.queryByText(/^\+\d+$/)).toBeNull();
   });
 });

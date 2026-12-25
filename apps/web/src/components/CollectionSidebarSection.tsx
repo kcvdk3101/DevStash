@@ -214,7 +214,7 @@ export function CollectionSidebarSection({
             return (
               <div
                 key={col.id}
-                className={`group flex items-center justify-between gap-1 rounded-full border px-2 py-1 transition-all duration-150 ${
+                className={`group relative flex items-center justify-between gap-1 rounded-full border px-2 py-1 transition-all duration-150 ${
                   isSelected
                     ? "border-pill-border bg-canvas-soft text-ink"
                     : "border-transparent text-body-muted hover:border-hairline hover:bg-canvas-soft hover:text-ink"
@@ -227,11 +227,11 @@ export function CollectionSidebarSection({
                 >
                   <Folder aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
                   <span className="truncate">{col.name}</span>{" "}
-                  <span className="ml-auto shrink-0 font-mono text-[11px] tabular-nums text-body-muted">
+                  <span className="ml-auto shrink-0 font-mono text-[11px] tabular-nums text-body-muted transition-opacity lg:group-hover:opacity-0 lg:group-focus-within:opacity-0">
                     {col.snippetCount}
                   </span>
                 </button>
-                <div className="flex shrink-0 items-center gap-0.5">
+                <div className="flex shrink-0 items-center gap-0.5 transition-opacity lg:pointer-events-none lg:absolute lg:right-2 lg:top-1/2 lg:-translate-y-1/2 lg:rounded-full lg:bg-canvas-soft lg:pl-1 lg:opacity-0 lg:group-hover:pointer-events-auto lg:group-hover:opacity-100 lg:group-focus-within:pointer-events-auto lg:group-focus-within:opacity-100">
                   <button
                     type="button"
                     aria-label={`Rename ${col.name}`}
