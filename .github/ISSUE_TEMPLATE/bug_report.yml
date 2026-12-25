@@ -1,0 +1,85 @@
+name: Bug Report
+description: Report a reproducible bug in DevStash (web, API, database, or CI).
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug in DevStash! Please fill out the fields below so we can reproduce and fix it quickly.
+
+        > **Security note:** Do **not** report security vulnerabilities through public issues. Please contact the repository maintainer privately instead.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Which part of the monorepo is affected?
+      options:
+        - Web UI (apps/web)
+        - API / Backend (apps/api)
+        - Database / Prisma Schema
+        - Authentication
+        - CI / Deployment / Docs
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Bug Description
+      description: A clear and concise summary of what went wrong.
+      placeholder: Describe the unexpected behavior...
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: Exact steps to reproduce the issue.
+      placeholder: |
+        1. Go to '...'
+        2. Click on '...'
+        3. Observe '...'
+    validations:
+      required: true
+  - type: textarea
+    id: expected_vs_actual
+    attributes:
+      label: Expected vs. Actual Behavior
+      description: What did you expect to happen, and what happened instead?
+      placeholder: |
+        **Expected:** ...
+        **Actual:** ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error Logs
+      description: Paste relevant console/API errors or stack traces (never include secrets, cookies, or tokens).
+      render: text
+    validations:
+      required: false
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Drag and drop screenshots or recordings if applicable (remove any sensitive data before uploading).
+    validations:
+      required: false
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, browser (if UI), Node/pnpm version, or Live Demo URL.
+      placeholder: "e.g. macOS 15, Chrome 134, Node 22 / Live Demo"
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Pre-submission Checklist
+      options:
+        - label: I have searched existing issues to avoid duplicates.
+          required: true
+        - label: I have removed any secrets, cookies, JWTs, or personal tokens from logs and screenshots.
+          required: true

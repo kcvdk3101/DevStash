@@ -24,6 +24,13 @@ API (`apps/api`):
 - [ ] Queries inside loops (N+1); over-fetching columns; missing `@@index` for hot filters.
 - [ ] Hand-written error JSON instead of `AppError` + `next(err)`.
 
+## Docs, GitHub Templates & Repo Config
+- [ ] **Source-of-truth parity:** Every claim about CI path-filters, scripts, or requirements matches `.github/workflows/ci.yml`, `package.json`, and `README.md`; no hardcoded mutable patch versions outside their canonical file.
+- [ ] **Platform click & render semantics:** Links to GitHub Issue Forms use `/issues/new?template=<file>.yml` (not raw `.yml` blob links); `textarea` fields expecting screenshots/Markdown do **not** set `render: <lang>` (which wraps the entire field in a code fence and breaks image rendering).
+- [ ] **Template schema & labels:** Every GitHub Issue Form field has a unique `id`, valid YAML syntax, and `labels` verified against existing repo labels (`gh label list`).
+- [ ] **Public security hygiene:** Public issue forms do not invite vulnerability disclosure without a private reporting warning; logs/screenshots prompts remind users to strip secrets/tokens.
+- [ ] **Contributor persona fit:** External contributor instructions include forking before branching; title conventions match `AGENTS.md`.
+
 ## Tests
 - [ ] New behavior has a happy-path test and each failure mode (`400`, `401`, `403`/`404`) has one.
 - [ ] Web: Loading, Empty, and Error+Retry states covered.

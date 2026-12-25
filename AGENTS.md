@@ -12,6 +12,8 @@ You are working in **DevStash**, a `pnpm` monorepo with `apps/web` (Next.js App 
 - **Spec before code:** For any non-trivial feature, draft or check `docs/specs/` first using `docs/templates/SPEC_TEMPLATE.md`.
 - **Small, vertical slices:** Keep changes focused on one slice at a time (API + validation + tests, or UI + tests).
 - **Type safety everywhere:** No `any` in TypeScript. Validate all external inputs at the boundary with `zod`.
+- **Read before claiming (Source of Truth):** Before documenting or describing the behavior of any config, workflow, or package metadata (e.g., `.github/workflows/ci.yml`, `package.json`, `README.md`), read that source file first; avoid duplicating mutable version pins outside their source of truth.
+- **Verify semantics & safety before hand-off (including docs/config):** Do not stop at syntax or file-existence checks. Before presenting any change — including Markdown docs, GitHub YAML templates, and CI configs — run a brief self-critique of real platform/user behavior (click targets, rendering semantics, external contributor flows) and security exposure (never prompt public vulnerability disclosure).
 
 ## Package Rules & Customizations (Router)
 Read the scoped rules below before editing files inside their directory:
