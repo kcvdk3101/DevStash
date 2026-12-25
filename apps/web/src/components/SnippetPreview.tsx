@@ -1,8 +1,8 @@
 "use client";
 
-import { ArrowLeft, Share2, Trash2 } from "lucide-react";
+import { ArrowLeft, Check, Code2, Copy, Folder, Share2, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { PinIcon } from "@/components/icons";
 import {
   CodeBlock,
@@ -18,6 +18,7 @@ import {
   EYEBROW_MONO_CLASS,
   pillButtonClass,
 } from "@/components/ui/primitives";
+import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import type { Collection, Snippet } from "@/lib/api";
 import { getTechColor } from "@/lib/techColors";
 
@@ -56,6 +57,22 @@ export function SnippetPreview({
   onBack,
 }: SnippetPreviewProps) {
   const [copyError, setCopyError] = useState<string | null>(null);
+  const {
+    copied: copiedShareLink,
+    copyError: shareCopyError,
+    copy: copyShareLink,
+    reset: resetShareCopy,
+  } = useCopyToClipboard("Failed to copy share link.");
+
+  const handleCodeCopyError = useCallback(
+    (message: string | null) => {
+      setCopyError(message);
+      if (message) {
+        resetShareCopy();
+      }
+    },
+    [resetShareCopy]
+  );
 
   const backButton = onBack ? (
     <button
@@ -72,8 +89,16 @@ export function SnippetPreview({
     return (
       <main className={`min-w-0 flex-1 overflow-y-auto p-4 sm:p-6 ${className}`}>
         {backButton}
-        <div className="flex h-full items-center justify-center text-sm text-body-muted">
-          Select a snippet or create a new one to get started.
+        <div className="flex h-full items-center justify-center">
+          <div className={`max-w-sm p-6 text-center ${CARD_SURFACE_CLASS}`}>
+            <Code2 aria-hidden="true" className="mx-auto mb-3 h-5 w-5 text-body-muted" />
+            <p className="text-sm text-body">
+              Select a snippet or create a new one to get started.
+            </p>
+            <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.08em] text-body-muted">
+              Press ⌘K / Ctrl+K to search
+            </p>
+          </div>
         </div>
       </main>
     );
@@ -83,49 +108,53 @@ export function SnippetPreview({
   const isSharing = sharingId === snippet.id;
   const isDeleting = deletingId === snippet.id;
   const isMovingCollection = movingCollectionId === snippet.id;
-  const langTech = getTechColor(snippet.language);
   const lineCount = snippet.content.split("\n").length;
+  const hasMetadata = Boolean(onChangeCollection) || snippet.tags.length > 0;
+  const displayedCopyError = copyError || shareCopyError;
+  const encodedShareId = snippet.shareId ? encodeURIComponent(snippet.shareId) : null;
 
   return (
     <main className={`min-w-0 flex-1 overflow-y-auto p-4 sm:p-6 ${className}`}>
       {backButton}
-      <div className="@container mx-auto max-w-3xl animate-ds-fade-slide-up">
+      <div className="@container mx-auto max-w-4xl animate-ds-fade-slide-up">
         <div className="mb-4 flex flex-col gap-3 @[42rem]:flex-row @[42rem]:items-start @[42rem]:justify-between @[42rem]:gap-4">
           <div className="min-w-0 flex-1">
             <h1 className="break-words text-xl font-normal tracking-[-0.025em] text-ink sm:text-2xl">
               {snippet.title}
             </h1>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <span
-                className={`rounded-full border px-2.5 py-0.5 font-mono text-xs uppercase tracking-[0.08em] ${langTech.badge}`}
-              >
-                {snippet.language}
-              </span>
-              {onChangeCollection && (
-                <select
-                  aria-label="Snippet collection"
-                  value={snippet.collectionId ?? ""}
-                  disabled={isMovingCollection || isDeleting}
-                  onChange={(e) => onChangeCollection(snippet, e.target.value || null)}
-                  className="rounded-full border border-hairline bg-canvas-soft px-2.5 py-0.5 text-xs text-body outline-none transition-colors hover:border-border-hover focus:border-sky-400/70 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <option value="">Uncategorized</option>
-                  {collections.map((col) => (
-                    <option key={col.id} value={col.id}>
-                      {col.name}
-                    </option>
-                  ))}
-                </select>
-              )}
-              {snippet.tags.map((tag) => (
-                <span
-                  key={tag}
-                  className={`rounded-full border px-2.5 py-0.5 font-mono text-xs ${getTechColor(tag).badge}`}
-                >
-                  #{tag}
-                </span>
-              ))}
-            </div>
+            {hasMetadata && (
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                {onChangeCollection && (
+                  <div className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-canvas-soft px-2.5 py-0.5 transition-colors hover:border-border-hover focus-within:border-sky-400/70">
+                    <Folder aria-hidden="true" className="h-3 w-3 shrink-0 text-body-muted" />
+                    <select
+                      aria-label="Snippet collection"
+                      value={snippet.collectionId ?? ""}
+                      disabled={isMovingCollection || isDeleting}
+                      onChange={(e) => onChangeCollection(snippet, e.target.value || null)}
+                      className="bg-canvas-soft text-xs text-body outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <option value="" className="bg-canvas-card text-ink">
+                        Uncategorized
+                      </option>
+                      {collections.map((col) => (
+                        <option key={col.id} value={col.id} className="bg-canvas-card text-ink">
+                          {col.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                {snippet.tags.map((tag) => (
+                  <span
+                    key={tag}
+                    className={`rounded-full border px-2.5 py-0.5 font-mono text-xs ${getTechColor(tag).badge}`}
+                  >
+                    #{tag}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -176,18 +205,38 @@ export function SnippetPreview({
           </div>
         )}
 
-        {copyError && (
+        {displayedCopyError && (
           <p role="status" className="mb-4 text-xs text-rose-400">
-            {copyError}
+            {displayedCopyError}
           </p>
         )}
 
-        {snippet.isPublic && snippet.shareId && (
-          <div className="mb-4 break-all rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-3 py-2 font-mono text-xs text-emerald-200">
-            Public link:{" "}
-            <Link href={`/s/${snippet.shareId}`} className="text-ink underline">
-              /s/{snippet.shareId}
-            </Link>
+        {snippet.isPublic && snippet.shareId && encodedShareId && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 break-all rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-3 py-2 font-mono text-xs text-emerald-200">
+            <span>
+              Public link:{" "}
+              <Link href={`/s/${encodedShareId}`} className="text-ink underline">
+                /s/{snippet.shareId}
+              </Link>
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setCopyError(null);
+                void copyShareLink(`${window.location.origin}/s/${encodedShareId}`);
+              }}
+              className={pillButtonClass(
+                copiedShareLink ? "copySuccess" : "copy",
+                "flex shrink-0 items-center gap-1.5"
+              )}
+            >
+              {copiedShareLink ? (
+                <Check className="h-3 w-3 animate-ds-pop" />
+              ) : (
+                <Copy className="h-3 w-3" />
+              )}
+              {copiedShareLink ? "Copied link" : "Copy link"}
+            </button>
           </div>
         )}
 
@@ -197,7 +246,7 @@ export function SnippetPreview({
               {`${snippet.language} · ${lineCount} ${lineCount === 1 ? "line" : "lines"}`}
             </CodeBlockTitle>
             <CodeBlockActions>
-              <CodeBlockCopyButton value={snippet.content} onCopyError={setCopyError} />
+              <CodeBlockCopyButton value={snippet.content} onCopyError={handleCodeCopyError} />
             </CodeBlockActions>
           </CodeBlockHeader>
           <CodeBlockContent code={snippet.content} language={snippet.language} />

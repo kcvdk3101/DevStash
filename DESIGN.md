@@ -112,7 +112,7 @@ Both fonts are self-hosted via `next/font/google` in `apps/web/src/app/layout.ts
 
 ### Spacing & Layout
 - **Base unit:** `4px`.
-- **Dashboard (`/`):** Full-height 3-pane workspace — `SnippetSidebar` (`w-56`, `bg-canvas-rail`) + `SnippetList` (`w-80`, `bg-canvas-rail`) + `SnippetPreview` (`flex-1`, `bg-canvas`, centered `max-w-3xl`).
+- **Dashboard (`/`):** Full-height 3-pane workspace — `SnippetSidebar` (`w-56`, `bg-canvas`) + `SnippetList` (`w-80`, `bg-canvas-rail`) + `SnippetPreview` (`flex-1`, `bg-canvas`, centered `max-w-4xl`).
 - **Detail (`/snippets/[id]`) & Public Share (`/s/[shareId]`):** Single centered column (`max-w-3xl`, `px-4 py-12`).
 - **Responsive breakpoint:** Mobile `< 768px` (`md:` in Tailwind). Standalone and primary action pills/links enforce `min-h-11` (`44px`) tap targets on mobile and reset via `md:min-h-0` on desktop.
 
@@ -136,7 +136,7 @@ Both fonts are self-hosted via `next/font/google` in `apps/web/src/app/layout.ts
 | :--- | :--- | :--- | :--- | :--- |
 | **Snippet List Card** | `border-hairline bg-canvas-card/40` | `border-border-hover bg-canvas-soft` | Selected: `border-pill-border border-l-2` + tech `accentBorder` + `bg-canvas-card` | N/A |
 | **Sidebar Language Filter** | `border-transparent text-body-muted` + tech dot | `border-hairline bg-canvas-soft text-ink` | Selected: `tech.activeBadge` | N/A |
-| **Sidebar Tag Pill** | `tech.badge` | `border-ink/60` | Selected: `tech.activeBadge` | N/A |
+| **Sidebar Tag Pill** | `border-hairline bg-canvas-soft/50 text-body-muted` | `border-border-hover bg-canvas-soft text-ink` | Selected: `tech.activeBadge` | N/A |
 | **Text Input / Search / Textarea** | `border-hairline bg-canvas-soft` | `border-border-hover` | `border-sky-400/70 ring-2 ring-sky-400/15` | `opacity-50 cursor-not-allowed` |
 | **Primary White Pill** | `border-primary bg-primary text-on-primary` | `bg-ink-hover` | `active:scale-[0.97]` | `opacity-50 cursor-not-allowed` |
 | **Outline / Semantic Pills** | See `primitives.ts` | Brighter border (`60–80%`) + deeper fill tint | `active:scale-[0.97]` | `opacity-50 cursor-not-allowed` |

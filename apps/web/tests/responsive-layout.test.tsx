@@ -275,8 +275,8 @@ describe("Responsive components (Slice 2: AC-5..AC-7)", () => {
     expect(modalCard.className).toContain("overflow-y-auto");
 
     const languageSelect = screen.getByLabelText("Language");
-    expect(languageSelect.parentElement?.className).toContain("flex-col");
-    expect(languageSelect.parentElement?.className).toContain("sm:flex-row");
+    expect(languageSelect.parentElement?.parentElement?.className).toContain("grid-cols-1");
+    expect(languageSelect.parentElement?.parentElement?.className).toContain("sm:grid-cols-2");
 
     fireEvent.change(screen.getByPlaceholderText("Title"), { target: { value: "Quick Note" } });
     fireEvent.change(screen.getByPlaceholderText("Paste code or command..."), {
