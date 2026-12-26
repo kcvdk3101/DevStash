@@ -14,7 +14,7 @@
 ## Architecture & performance red flags
 Web (`apps/web`):
 - [ ] God component: > ~200 lines, > ~5 `useState`, or `fetch` + handlers + large JSX in one file.
-- [ ] `useEffect` that only copies props/state into other state (derive during render instead).
+- [ ] `useEffect` that only copies props/state into other state or resets multi-field forms (derive during render or mount a keyed inner form body instead; never mutate `ref.current` during render).
 - [ ] State kept too high (typing re-renders the whole list); missing debounce on search.
 - [ ] `"use client"` on a whole page where only leaves need it; index used as list `key`.
 
@@ -23,6 +23,7 @@ API (`apps/api`):
 - [ ] Unbounded `findMany()` then JS `.filter()`/`.slice()` instead of `where`/`skip`/`take`.
 - [ ] Queries inside loops (N+1); over-fetching columns; missing `@@index` for hot filters.
 - [ ] Hand-written error JSON instead of `AppError` + `next(err)`.
+- [ ] Seed/batch scripts deduplicating only per `userId` while inserting hardcoded values into table-wide `@unique` columns (`P2002` risk across users or renames).
 
 ## Docs, GitHub Templates & Repo Config
 - [ ] **Source-of-truth parity:** Every claim about CI path-filters, scripts, or requirements matches `.github/workflows/ci.yml`, `package.json`, and `README.md`; no hardcoded mutable patch versions outside their canonical file.

@@ -1,20 +1,28 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import type { Snippet } from "@/lib/api";
 
 export type MobileView = "list" | "preview";
 
+export type SnippetModalState =
+  | { mode: "create" }
+  | { mode: "edit"; snippet: Snippet }
+  | { mode: "duplicate"; snippet: Snippet };
+
 /**
- * Manage responsive dashboard chrome state (sidebar drawer, mobile master/detail view, and create modal).
+ * Manage responsive dashboard chrome state (sidebar drawer, mobile master/detail view, and snippet modal).
  */
 export function useDashboardLayout(enabled: boolean = true) {
-  const [modalOpen, setModalOpen] = useState(false);
+  const [modalState, setModalState] = useState<SnippetModalState | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [mobileView, setMobileView] = useState<MobileView>("list");
 
+  const modalOpen = modalState !== null;
+
   useEffect(() => {
     if (!enabled) {
-      setModalOpen(false);
+      setModalState(null);
       setSidebarOpen(false);
       setMobileView("list");
     }
@@ -33,9 +41,17 @@ export function useDashboardLayout(enabled: boolean = true) {
   const closeSidebar = useCallback(() => setSidebarOpen(false), []);
   const openNewSnippet = useCallback(() => {
     setSidebarOpen(false);
-    setModalOpen(true);
+    setModalState({ mode: "create" });
   }, []);
-  const closeModal = useCallback(() => setModalOpen(false), []);
+  const openEditSnippet = useCallback((snippet: Snippet) => {
+    setSidebarOpen(false);
+    setModalState({ mode: "edit", snippet });
+  }, []);
+  const openDuplicateSnippet = useCallback((snippet: Snippet) => {
+    setSidebarOpen(false);
+    setModalState({ mode: "duplicate", snippet });
+  }, []);
+  const closeModal = useCallback(() => setModalState(null), []);
   const showList = useCallback(() => setMobileView("list"), []);
   const showPreview = useCallback(() => setMobileView("preview"), []);
   const onFilterSelected = useCallback(() => {
@@ -48,12 +64,15 @@ export function useDashboardLayout(enabled: boolean = true) {
   }, []);
 
   return {
+    modalState,
     modalOpen,
     sidebarOpen,
     mobileView,
     openSidebar,
     closeSidebar,
     openNewSnippet,
+    openEditSnippet,
+    openDuplicateSnippet,
     closeModal,
     showList,
     showPreview,

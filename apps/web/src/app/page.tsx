@@ -2,7 +2,7 @@
 
 import { AuthForm } from "@/components/AuthForm";
 import { CommandPalette } from "@/components/CommandPalette";
-import { CreateSnippetModal } from "@/components/CreateSnippetModal";
+import { SnippetFormModal } from "@/components/SnippetFormModal";
 import { MobileTopBar } from "@/components/MobileTopBar";
 import { SnippetList } from "@/components/SnippetList";
 import { SnippetPreview } from "@/components/SnippetPreview";
@@ -32,6 +32,8 @@ export default function HomePage() {
     snippets.collectionFilter && snippets.collectionFilter !== "uncategorized"
       ? snippets.collectionFilter
       : null;
+  const activeModalSnippet =
+    layout.modalState && layout.modalState.mode !== "create" ? layout.modalState.snippet : null;
 
   if (!auth.authChecked) {
     return (
@@ -122,9 +124,13 @@ export default function HomePage() {
           pinningId={snippets.pinningId}
           sharingId={snippets.sharingId}
           deletingId={snippets.deletingId}
+          updatingId={snippets.updatingId}
+          duplicating={layout.modalState?.mode === "duplicate" && snippets.creating}
           actionError={snippets.actionError}
           className={layout.mobileView === "list" ? "hidden md:block" : "block"}
           onBack={layout.showList}
+          onEdit={layout.openEditSnippet}
+          onDuplicate={layout.openDuplicateSnippet}
           onTogglePin={(snippet) => void snippets.togglePin(snippet)}
           onToggleShare={(snippet) => void snippets.toggleShare(snippet)}
           onDelete={(id) => void snippets.deleteSnippet(id).then((ok) => { if (ok) layout.showList(); })}
@@ -133,9 +139,11 @@ export default function HomePage() {
           onChangeCollection={(snippet, colId) => void snippets.moveSnippetCollection(snippet, colId)}
         />
       </div>
-      <CreateSnippetModal
+      <SnippetFormModal
         open={layout.modalOpen}
-        saving={snippets.creating}
+        mode={layout.modalState?.mode ?? "create"}
+        initialSnippet={activeModalSnippet}
+        saving={snippets.creating || snippets.updating}
         collections={collections.collections}
         defaultCollectionId={defaultCreateCollectionId}
         onClose={layout.closeModal}
@@ -143,6 +151,11 @@ export default function HomePage() {
           const created = await snippets.createSnippet(payload);
           if (created) layout.onSnippetCreated();
           return created;
+        }}
+        onUpdate={async (id, payload) => {
+          const updated = await snippets.updateSnippet(id, payload);
+          if (updated) layout.onSnippetCreated();
+          return updated;
         }}
       />
       <CommandPalette

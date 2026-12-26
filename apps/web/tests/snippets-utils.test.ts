@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api, type Snippet } from "@/lib/api";
-import { extractUniqueTags, parseTagInput, sortSnippets } from "@/lib/snippets";
+import {
+  buildDuplicateTitle,
+  extractUniqueTags,
+  LANGUAGES,
+  MAX_SNIPPET_TITLE_LENGTH,
+  parseTagInput,
+  sortSnippets,
+} from "@/lib/snippets";
 
 const baseSnippet: Snippet = {
   id: "s1",
@@ -75,5 +82,22 @@ describe("api path encoding and snippet pure helpers", () => {
 
     expect(extractUniqueTags(list)).toEqual(["bash", "docker", "ops"]);
     expect(parseTagInput(" Docker, ops, , docker,  BASH ")).toEqual(["docker", "ops", "bash"]);
+  });
+
+  it("exposes 18 curated languages and clamps duplicate titles to 160 characters", () => {
+    expect(LANGUAGES).toHaveLength(18);
+    expect(new Set(LANGUAGES).size).toBe(18);
+
+    expect(buildDuplicateTitle("  Docker Prune  ")).toBe("Docker Prune (Copy)");
+    expect(buildDuplicateTitle("   ")).toBe("Untitled (Copy)");
+
+    const exactBoundary = "a".repeat(153);
+    expect(buildDuplicateTitle(exactBoundary)).toBe(`${exactBoundary} (Copy)`);
+    expect(buildDuplicateTitle(exactBoundary).length).toBe(MAX_SNIPPET_TITLE_LENGTH);
+
+    const overlyLong = `${"x".repeat(150)}   ${"y".repeat(40)}`;
+    const duplicated = buildDuplicateTitle(overlyLong);
+    expect(duplicated.endsWith(" (Copy)")).toBe(true);
+    expect(duplicated.length).toBeLessThanOrEqual(MAX_SNIPPET_TITLE_LENGTH);
   });
 });

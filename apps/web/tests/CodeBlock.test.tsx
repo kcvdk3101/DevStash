@@ -8,7 +8,9 @@ import {
   CodeBlockHeader,
   CodeBlockTitle,
 } from "@/components/ui/CodeBlock";
+import { LANGUAGES } from "@/lib/snippets";
 import { normalizeSyntaxLanguage } from "@/lib/syntax";
+import { getTechColor } from "@/lib/techColors";
 
 describe("Syntax highlighting in CodeBlockContent (AC-1, AC-2)", () => {
   afterEach(() => {
@@ -26,6 +28,11 @@ describe("Syntax highlighting in CodeBlockContent (AC-1, AC-2)", () => {
     expect(normalizeSyntaxLanguage("zsh")).toBe("bash");
     expect(normalizeSyntaxLanguage("postgres")).toBe("sql");
     expect(normalizeSyntaxLanguage("yml")).toBe("yaml");
+    expect(normalizeSyntaxLanguage("cs")).toBe("csharp");
+    expect(normalizeSyntaxLanguage("c#")).toBe("csharp");
+    expect(normalizeSyntaxLanguage("docker")).toBe("dockerfile");
+    expect(normalizeSyntaxLanguage("c++")).toBe("cpp");
+    expect(normalizeSyntaxLanguage("gql")).toBe("graphql");
     expect(normalizeSyntaxLanguage("plaintext")).toBeNull();
     expect(normalizeSyntaxLanguage("txt")).toBeNull();
     expect(normalizeSyntaxLanguage("customlang")).toBeNull();
@@ -150,5 +157,55 @@ describe("Syntax highlighting in CodeBlockContent (AC-1, AC-2)", () => {
     expect(commentTokens.length).toBe(0);
     expect(variableTokens.length).toBe(1);
     expect(variableTokens[0]?.textContent).toBe("$#");
+  });
+
+  it("resolves and highlights all 18 supported languages including custom Java, C#, and Dockerfile grammars", () => {
+    for (const lang of LANGUAGES) {
+      expect(normalizeSyntaxLanguage(lang)).not.toBeNull();
+    }
+
+    const customSamples = [
+      {
+        language: "java",
+        code: '@Override\npublic record User(String name) {} // note',
+      },
+      {
+        language: "csharp",
+        code: 'public async Task<string> FetchAsync() => @"ok";',
+      },
+      {
+        language: "dockerfile",
+        code: 'FROM node:22-alpine AS builder\nRUN pnpm install --frozen-lockfile # install',
+      },
+      {
+        language: "go",
+        code: 'func main() { fmt.Println("hi") }',
+      },
+      {
+        language: "rust",
+        code: 'pub fn add(a: i32, b: i32) -> i32 { a + b }',
+      },
+      {
+        language: "graphql",
+        code: 'query GetSnippet($id: ID!) { snippet(id: $id) { title } }',
+      },
+    ];
+
+    for (const sample of customSamples) {
+      const { container, unmount } = render(
+        <CodeBlockContent code={sample.code} language={sample.language} />
+      );
+      const styledTokens = container.querySelectorAll("code span.token[style]");
+      expect(styledTokens.length).toBeGreaterThan(0);
+      if (sample.language === "dockerfile") {
+        const keywordTexts = Array.from(container.querySelectorAll("code span.token.keyword")).map(
+          (el) => el.textContent
+        );
+        expect(keywordTexts).toContain("FROM");
+        expect(keywordTexts).toContain("AS");
+      }
+      unmount();
+    }
+    expect(getTechColor("gql")).toEqual(getTechColor("graphql"));
   });
 });

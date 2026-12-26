@@ -20,6 +20,17 @@ export interface CreateSnippetPayload {
   content: string;
   notes?: string;
   tags?: string[];
+  isPublic?: boolean;
+  isPinned?: boolean;
+  collectionId?: string | null;
+}
+
+export interface UpdateSnippetPayload {
+  title: string;
+  language: string;
+  content: string;
+  notes?: string;
+  tags?: string[];
   collectionId?: string | null;
 }
 
@@ -199,8 +210,27 @@ export function useSnippets(enabled: boolean) {
       await queryClient.invalidateQueries({ queryKey: snippetKeys.lists() });
       void queryClient.invalidateQueries({ queryKey: snippetKeys.palettes() });
       void queryClient.invalidateQueries({ queryKey: collectionKeys.lists() });
-      setSelectedOverride(null);
+      setSelectedOverride(snippet);
       setSelectedId(snippet.id);
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: UpdateSnippetPayload }) =>
+      api.updateSnippet(id, payload),
+    onSuccess: async ({ snippet: updated }) => {
+      queryClient.setQueriesData<InfiniteSnippetList>(
+        { queryKey: snippetKeys.lists() },
+        (prev) => replaceSnippetInInfiniteCache(prev, updated, true)
+      );
+      setSelectedOverride((prev) => (prev?.id === updated.id ? updated : prev));
+      await queryClient.invalidateQueries({ queryKey: snippetKeys.lists() });
+      void queryClient.invalidateQueries({ queryKey: snippetKeys.palettes() });
+      void queryClient.invalidateQueries({ queryKey: snippetKeys.detail(updated.id) });
+      void queryClient.invalidateQueries({ queryKey: collectionKeys.lists() });
+      if (updated.shareId) {
+        void queryClient.invalidateQueries({ queryKey: snippetKeys.public(updated.shareId) });
+      }
     },
   });
 
@@ -272,6 +302,17 @@ export function useSnippets(enabled: boolean) {
       return snippet;
     },
     [createMutation]
+  );
+
+  const updateSnippet = useCallback(
+    async (id: string, payload: UpdateSnippetPayload): Promise<Snippet | null> => {
+      if (updateMutation.isPending) return null;
+
+      setActionError(null);
+      const { snippet } = await updateMutation.mutateAsync({ id, payload });
+      return snippet;
+    },
+    [updateMutation]
   );
 
   const togglePin = useCallback(
@@ -396,6 +437,8 @@ export function useSnippets(enabled: boolean) {
     loadingMore: enabled && snippetsQuery.isFetchingNextPage,
     loadMoreError,
     creating: createMutation.isPending,
+    updating: updateMutation.isPending,
+    updatingId: updateMutation.isPending ? updateMutation.variables.id : null,
     pinningId: pinMutation.isPending ? pinMutation.variables.id : null,
     sharingId: shareMutation.isPending ? shareMutation.variables.id : null,
     deletingId: deleteMutation.isPending ? deleteMutation.variables : null,
@@ -406,6 +449,7 @@ export function useSnippets(enabled: boolean) {
     retry,
     loadMore,
     createSnippet,
+    updateSnippet,
     togglePin,
     toggleShare,
     deleteSnippet,

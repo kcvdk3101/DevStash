@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AuthForm } from "@/components/AuthForm";
-import { CreateSnippetModal } from "@/components/CreateSnippetModal";
+import { SnippetFormModal } from "@/components/SnippetFormModal";
 import { PublicShareView } from "@/components/PublicShareView";
 import { SnippetList } from "@/components/SnippetList";
 import { SnippetPreview } from "@/components/SnippetPreview";
@@ -328,10 +328,10 @@ describe("Design System Refresh & CodeBlock (AC-1..AC-11)", () => {
     expect(container.innerHTML).not.toContain("indigo-");
   });
 
-  it("renders CreateSnippetModal with hairline card surface, animations, labels, close button, and pill action buttons", () => {
+  it("renders SnippetFormModal with hairline card surface, animations, labels, close button, and pill action buttons", () => {
     const onClose = vi.fn();
     const { container } = render(
-      <CreateSnippetModal
+      <SnippetFormModal
         open={true}
         saving={false}
         onClose={onClose}

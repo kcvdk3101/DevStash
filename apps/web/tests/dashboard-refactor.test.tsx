@@ -362,7 +362,7 @@ describe("HomePage refactored flows (AC-1..AC-7)", () => {
     expect(screen.getByRole("button", { name: "Create Account" })).toBeTruthy();
   });
 
-  it("preserves CreateSnippetModal inputs on error, closes on Escape, and clears active filters", async () => {
+  it("preserves SnippetFormModal inputs on error, closes on Escape, and clears active filters", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {

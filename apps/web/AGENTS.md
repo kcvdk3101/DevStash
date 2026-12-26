@@ -16,6 +16,8 @@ Stack: Next.js 15 App Router (`src/app/`) + React 19 + TypeScript (strict, no `a
 ## UX States & Render Performance
 - **Explicit async states:** Every data view must handle Loading (skeleton/indicator), Empty (clear CTA), and Error (message + Retry).
 - **Render performance:** Colocate input/form state inside child components to avoid re-rendering lists; derive filtered/sorted values during render instead of `useEffect` + `setState`; debounce search requests (~250 ms) and ignore stale responses; always use stable DB `id` as list `key` (never array index).
+- **Key-driven form reset & legacy `<select>` options:** Reset multi-mode or multi-record modals/forms by conditionally mounting an inner form body with `key` (per mode + entity/version) instead of mutating `ref.current` during render or syncing draft fields in `useEffect`. When pre-filling a `<select>` from persisted data, include the initial value alongside current value in the options list so non-standard/legacy values never vanish mid-edit.
+- **Selection retention across filtered/paginated mutations:** When a create or duplicate mutation selects the newly created entity, store it in a selection override snapshot (e.g. `setSelectedOverride(created)`) instead of clearing it, so active filters or cursor pagination bounds do not snap selection back to `items[0]`.
 
 ## Verification & Skills
 - Add Vitest + React Testing Library tests in `apps/web/tests/` (wrapping query-powered components with `renderWithQueryClient` from `tests/test-utils.tsx` and relying on `tests/setup.ts` for Axios `fetch` adapter compatibility) covering happy path, empty, and error/retry states, cleaning up with `cleanup()` and `vi.unstubAllGlobals()` in `afterEach`.

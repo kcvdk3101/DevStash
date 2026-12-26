@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import HomePage from "@/app/page";
-import { CreateSnippetModal } from "@/components/CreateSnippetModal";
+import { SnippetFormModal } from "@/components/SnippetFormModal";
 import { SnippetPreview } from "@/components/SnippetPreview";
 import { SnippetSidebar } from "@/components/SnippetSidebar";
 import type { Collection, Snippet, User } from "@/lib/api";
@@ -145,12 +145,12 @@ describe("Collections UI (AC-4, AC-5)", () => {
     expect((screen.getByRole("button", { name: "Delete Docker" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it("lets CreateSnippetModal pick a collection and defaults from active folder filter", async () => {
+  it("lets SnippetFormModal pick a collection and defaults from active folder filter", async () => {
     const onCreate = vi.fn(async () => sampleSnippet);
     const onClose = vi.fn();
 
     render(
-      <CreateSnippetModal
+      <SnippetFormModal
         open={true}
         saving={false}
         collections={[colDocker, colSql]}
