@@ -23,7 +23,7 @@
 - One concern per migration with a descriptive `--name`.
 - Never edit a migration that has been applied or merged; add a new one.
 - Commit `schema.prisma` and `migrations/` together; regenerate the client after changes.
-- Keep `prisma/seed.ts` idempotent (use `upsert`).
+- Keep `prisma/seed.ts` idempotent (use `upsert`), and when seeding tables with global `@unique` columns (e.g., `Snippet.shareId`), check global uniqueness or generate collision-safe values rather than deduplicating only per `userId` (prevents `P2002` when seeding another user or after title renames).
 - Leftover SQLite `.db` files under `apps/api/prisma/` are obsolete (project is PostgreSQL).
 
 ## Test database

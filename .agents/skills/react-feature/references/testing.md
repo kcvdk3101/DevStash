@@ -26,6 +26,7 @@ Always query through `screen` in this order:
 | `await waitFor(() => expect(screen.getByText("Done")).toBeInTheDocument())` | `expect(await screen.findByText("Done")).toBeInTheDocument()` | `findBy*` wraps `waitFor` cleanly with proper retries |
 | Manual `act(() => { ... })` around clicks | Let RTL / `userEvent` / `findBy*` manage `act()` | Extra `act()` masks real async timing bugs |
 | Raw `fireEvent` when `user-event` is installed | Prefer `userEvent.setup()` when installed; otherwise `fireEvent` | `userEvent` simulates focus, typing, and keyboard flow |
+| Reading live `input.value` inside `waitFor` after submit | Capture `const expected = input.value` **before** clicking submit | Successful `onSubmit` handlers often reset inputs to `""` before `waitFor` asserts |
 
 > **Repo tooling note:** Check `apps/web/package.json` before importing extra test libraries. If `@testing-library/user-event` or `msw` is not installed, use `fireEvent` and `vi.stubGlobal("fetch", ...)` returning `new Response(...)` without adding unapproved dependencies.
 
