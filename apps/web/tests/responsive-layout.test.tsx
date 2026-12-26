@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, renderHook, screen, waitFor, within } from "@t
 import { afterEach, describe, expect, it, vi } from "vitest";
 import HomePage from "@/app/page";
 import { CommandPalette } from "@/components/CommandPalette";
-import { CreateSnippetModal } from "@/components/CreateSnippetModal";
+import { SnippetFormModal } from "@/components/SnippetFormModal";
 import { PublicShareView } from "@/components/PublicShareView";
 import { SnippetPreview } from "@/components/SnippetPreview";
 import { useDashboardLayout } from "@/hooks/useDashboardLayout";
@@ -180,7 +180,7 @@ describe("Responsive dashboard shell (Slice 1: AC-1..AC-4, AC-8)", () => {
       expect(within(listPane).getByRole("button", { name: /Docker Cleanup/ })).toBeTruthy();
     });
 
-    // Open CreateSnippetModal via MobileTopBar quick-create button
+    // Open SnippetFormModal via MobileTopBar quick-create button
     fireEvent.click(screen.getByRole("button", { name: "Create new snippet" }));
     expect(screen.getByRole("dialog", { name: "New Snippet" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
@@ -255,12 +255,12 @@ describe("Responsive components (Slice 2: AC-5..AC-7)", () => {
     expect(shareBanner?.className).toContain("break-all");
   });
 
-  it("constrains CreateSnippetModal height and stacks metadata inputs on mobile (AC-6)", async () => {
+  it("constrains SnippetFormModal height and stacks metadata inputs on mobile (AC-6)", async () => {
     const onClose = vi.fn();
     const onCreate = vi.fn(async () => snippetA);
 
     renderWithQueryClient(
-      <CreateSnippetModal
+      <SnippetFormModal
         open={true}
         saving={false}
         collections={[mockCollection]}

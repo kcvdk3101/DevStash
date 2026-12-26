@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Check, Code2, Copy, Folder, Share2, Trash2 } from "lucide-react";
+import { ArrowLeft, Check, Code2, Copy, CopyPlus, Folder, Pencil, Share2, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import { PinIcon } from "@/components/icons";
@@ -27,7 +27,11 @@ export interface SnippetPreviewProps {
   pinningId: string | null;
   sharingId: string | null;
   deletingId: string | null;
+  updatingId?: string | null;
+  duplicating?: boolean;
   actionError: string | null;
+  onEdit?: (snippet: Snippet) => void;
+  onDuplicate?: (snippet: Snippet) => void;
   onTogglePin: (snippet: Snippet) => void;
   onToggleShare: (snippet: Snippet) => void;
   onDelete: (id: string) => void;
@@ -46,7 +50,11 @@ export function SnippetPreview({
   pinningId,
   sharingId,
   deletingId,
+  updatingId = null,
+  duplicating = false,
   actionError,
+  onEdit,
+  onDuplicate,
   onTogglePin,
   onToggleShare,
   onDelete,
@@ -107,7 +115,9 @@ export function SnippetPreview({
   const isPinning = pinningId === snippet.id;
   const isSharing = sharingId === snippet.id;
   const isDeleting = deletingId === snippet.id;
+  const isUpdating = updatingId === snippet.id;
   const isMovingCollection = movingCollectionId === snippet.id;
+  const isSnippetBusy = isDeleting || isUpdating;
   const lineCount = snippet.content.split("\n").length;
   const hasMetadata = Boolean(onChangeCollection) || snippet.tags.length > 0;
   const displayedCopyError = copyError || shareCopyError;
@@ -130,7 +140,7 @@ export function SnippetPreview({
                     <select
                       aria-label="Snippet collection"
                       value={snippet.collectionId ?? ""}
-                      disabled={isMovingCollection || isDeleting}
+                      disabled={isMovingCollection || isSnippetBusy}
                       onChange={(e) => onChangeCollection(snippet, e.target.value || null)}
                       className="bg-canvas-soft text-xs text-body outline-none disabled:cursor-not-allowed disabled:opacity-50"
                     >
@@ -158,9 +168,31 @@ export function SnippetPreview({
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {onEdit && (
+              <button
+                type="button"
+                disabled={isSnippetBusy || duplicating}
+                onClick={() => onEdit(snippet)}
+                className={pillButtonClass("outlineSm", "flex items-center gap-1.5")}
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                Edit
+              </button>
+            )}
+            {onDuplicate && (
+              <button
+                type="button"
+                disabled={isSnippetBusy || duplicating}
+                onClick={() => onDuplicate(snippet)}
+                className={pillButtonClass("outlineSm", "flex items-center gap-1.5")}
+              >
+                <CopyPlus className="h-3.5 w-3.5" />
+                Duplicate
+              </button>
+            )}
             <button
               type="button"
-              disabled={isPinning || isDeleting}
+              disabled={isPinning || isSnippetBusy}
               onClick={() => onTogglePin(snippet)}
               className={pillButtonClass(
                 snippet.isPinned ? "sunsetActive" : "pinIdle",
@@ -172,7 +204,7 @@ export function SnippetPreview({
             </button>
             <button
               type="button"
-              disabled={isSharing || isDeleting}
+              disabled={isSharing || isSnippetBusy}
               onClick={() => onToggleShare(snippet)}
               className={pillButtonClass(
                 snippet.isPublic ? "publicPill" : "privatePill",
@@ -188,7 +220,7 @@ export function SnippetPreview({
             </button>
             <button
               type="button"
-              disabled={isDeleting}
+              disabled={isSnippetBusy}
               onClick={() => onDelete(snippet.id)}
               className={pillButtonClass("dangerIcon")}
               title="Delete snippet"

@@ -8,43 +8,101 @@ import {
   INPUT_SURFACE_CLASS,
   pillButtonClass,
 } from "@/components/ui/primitives";
-import type { CreateSnippetPayload } from "@/hooks/useSnippets";
+import type { CreateSnippetPayload, UpdateSnippetPayload } from "@/hooks/useSnippets";
 import type { Collection, Snippet } from "@/lib/api";
-import { LANGUAGES, parseTagInput } from "@/lib/snippets";
+import {
+  buildDuplicateTitle,
+  LANGUAGES,
+  MAX_SNIPPET_TITLE_LENGTH,
+  parseTagInput,
+} from "@/lib/snippets";
 
-export interface CreateSnippetModalProps {
+export type SnippetFormMode = "create" | "edit" | "duplicate";
+
+export interface SnippetFormModalProps {
   open: boolean;
+  mode?: SnippetFormMode;
+  initialSnippet?: Snippet | null;
   saving: boolean;
   collections?: Collection[];
   defaultCollectionId?: string | null;
   onClose: () => void;
-  onCreate: (payload: CreateSnippetPayload) => Promise<Snippet | null>;
+  onCreate?: (payload: CreateSnippetPayload) => Promise<Snippet | null>;
+  onUpdate?: (id: string, payload: UpdateSnippetPayload) => Promise<Snippet | null>;
 }
 
-/**
- * Render the New Snippet modal with colocated form state and double-submit prevention.
- */
-export function CreateSnippetModal({
-  open,
+interface FormValues {
+  title: string;
+  language: string;
+  collectionId: string;
+  content: string;
+  notes: string;
+  tags: string;
+}
+
+const MODAL_COPY: Record<SnippetFormMode, { heading: string; submitLabel: string }> = {
+  create: { heading: "New Snippet", submitLabel: "Save Snippet" },
+  edit: { heading: "Edit Snippet", submitLabel: "Save Changes" },
+  duplicate: { heading: "Duplicate Snippet", submitLabel: "Save Copy" },
+};
+
+const MAX_SNIPPET_NOTES_LENGTH = 5000;
+
+function getInitialFormValues(
+  mode: SnippetFormMode,
+  initialSnippet: Snippet | null | undefined,
+  defaultCollectionId: string | null
+): FormValues {
+  if ((mode === "edit" || mode === "duplicate") && initialSnippet) {
+    return {
+      title: mode === "duplicate" ? buildDuplicateTitle(initialSnippet.title) : initialSnippet.title,
+      language: initialSnippet.language || "typescript",
+      collectionId: initialSnippet.collectionId ?? "",
+      content: initialSnippet.content,
+      notes: initialSnippet.notes,
+      tags: initialSnippet.tags.join(", "),
+    };
+  }
+
+  return {
+    title: "",
+    language: "typescript",
+    collectionId: defaultCollectionId ?? "",
+    content: "",
+    notes: "",
+    tags: "",
+  };
+}
+
+interface SnippetFormBodyProps {
+  mode: SnippetFormMode;
+  initialSnippet: Snippet | null;
+  saving: boolean;
+  collections?: Collection[];
+  defaultCollectionId: string | null;
+  onClose: () => void;
+  onCreate?: (payload: CreateSnippetPayload) => Promise<Snippet | null>;
+  onUpdate?: (id: string, payload: UpdateSnippetPayload) => Promise<Snippet | null>;
+}
+
+function SnippetFormBody({
+  mode,
+  initialSnippet,
   saving,
   collections,
-  defaultCollectionId = null,
+  defaultCollectionId,
   onClose,
   onCreate,
-}: CreateSnippetModalProps) {
-  const [title, setTitle] = useState("");
-  const [language, setLanguage] = useState<string>("typescript");
-  const [collectionId, setCollectionId] = useState<string>(defaultCollectionId ?? "");
-  const [content, setContent] = useState("");
-  const [notes, setNotes] = useState("");
-  const [tags, setTags] = useState("");
+  onUpdate,
+}: SnippetFormBodyProps) {
+  const initialValues = getInitialFormValues(mode, initialSnippet, defaultCollectionId);
+  const [title, setTitle] = useState(initialValues.title);
+  const [language, setLanguage] = useState<string>(initialValues.language);
+  const [collectionId, setCollectionId] = useState<string>(initialValues.collectionId);
+  const [content, setContent] = useState(initialValues.content);
+  const [notes, setNotes] = useState(initialValues.notes);
+  const [tags, setTags] = useState(initialValues.tags);
   const [formError, setFormError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (open) {
-      setCollectionId(defaultCollectionId ?? "");
-    }
-  }, [open, defaultCollectionId]);
 
   const handleClose = useCallback(() => {
     if (saving) return;
@@ -53,8 +111,6 @@ export function CreateSnippetModal({
   }, [saving, onClose]);
 
   useEffect(() => {
-    if (!open) return;
-
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
         handleClose();
@@ -63,11 +119,24 @@ export function CreateSnippetModal({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open, handleClose]);
+  }, [handleClose]);
 
-  if (!open) {
-    return null;
+  const extraLanguages: string[] = [];
+  const initialLang = mode !== "create" ? initialSnippet?.language?.trim() : undefined;
+  if (initialLang && !(LANGUAGES as readonly string[]).includes(initialLang)) {
+    extraLanguages.push(initialLang);
   }
+  if (
+    language &&
+    !(LANGUAGES as readonly string[]).includes(language) &&
+    !extraLanguages.includes(language)
+  ) {
+    extraLanguages.push(language);
+  }
+  const languageOptions: readonly string[] =
+    extraLanguages.length > 0 ? [...extraLanguages, ...LANGUAGES] : LANGUAGES;
+
+  const { heading, submitLabel } = MODAL_COPY[mode];
 
   function resetForm() {
     setTitle("");
@@ -83,17 +152,32 @@ export function CreateSnippetModal({
     e.preventDefault();
     if (saving) return;
 
+    if (mode === "edit" && (!initialSnippet || !onUpdate)) {
+      setFormError("Cannot edit snippet: missing target snippet.");
+      return;
+    }
+
     setFormError(null);
+    const baseFields = {
+      title,
+      language,
+      content,
+      notes,
+      tags: parseTagInput(tags),
+      ...(collections !== undefined ? { collectionId: collectionId || null } : {}),
+    };
+
     try {
-      const created = await onCreate({
-        title,
-        language,
-        content,
-        notes,
-        tags: parseTagInput(tags),
-        ...(collections !== undefined ? { collectionId: collectionId || null } : {}),
-      });
-      if (created) {
+      const saved =
+        mode === "edit" && initialSnippet && onUpdate
+          ? await onUpdate(initialSnippet.id, baseFields)
+          : await onCreate?.(
+              mode === "duplicate"
+                ? { ...baseFields, isPublic: false, isPinned: false }
+                : baseFields
+            );
+
+      if (saved) {
         resetForm();
         onClose();
       }
@@ -106,7 +190,7 @@ export function CreateSnippetModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-labelledby="create-snippet-title"
+      aria-labelledby="snippet-form-title"
       onClick={(e) => {
         if (e.target === e.currentTarget) handleClose();
       }}
@@ -117,10 +201,10 @@ export function CreateSnippetModal({
       >
         <div className="mb-4 flex items-center justify-between gap-2">
           <h2
-            id="create-snippet-title"
+            id="snippet-form-title"
             className="text-xl font-normal tracking-[-0.02em] text-ink"
           >
-            New Snippet
+            {heading}
           </h2>
           <button
             type="button"
@@ -134,13 +218,14 @@ export function CreateSnippetModal({
         </div>
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
           <div className="space-y-1.5">
-            <label htmlFor="create-snippet-title-input" className={`block ${EYEBROW_MONO_CLASS}`}>
+            <label htmlFor="snippet-form-title-input" className={`block ${EYEBROW_MONO_CLASS}`}>
               Title
             </label>
             <input
-              id="create-snippet-title-input"
+              id="snippet-form-title-input"
               type="text"
               placeholder="Title"
+              maxLength={MAX_SNIPPET_TITLE_LENGTH}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               required
@@ -156,17 +241,17 @@ export function CreateSnippetModal({
             }
           >
             <div className="space-y-1.5">
-              <label htmlFor="create-snippet-language" className={`block ${EYEBROW_MONO_CLASS}`}>
+              <label htmlFor="snippet-form-language" className={`block ${EYEBROW_MONO_CLASS}`}>
                 Language
               </label>
               <select
-                id="create-snippet-language"
+                id="snippet-form-language"
                 value={language}
                 onChange={(e) => setLanguage(e.target.value)}
                 disabled={saving}
                 className={`w-full px-3 py-2 ${INPUT_SURFACE_CLASS}`}
               >
-                {LANGUAGES.map((lang) => (
+                {languageOptions.map((lang) => (
                   <option key={lang} value={lang}>
                     {lang}
                   </option>
@@ -175,11 +260,11 @@ export function CreateSnippetModal({
             </div>
             {collections !== undefined && (
               <div className="space-y-1.5">
-                <label htmlFor="create-snippet-collection" className={`block ${EYEBROW_MONO_CLASS}`}>
+                <label htmlFor="snippet-form-collection" className={`block ${EYEBROW_MONO_CLASS}`}>
                   Collection
                 </label>
                 <select
-                  id="create-snippet-collection"
+                  id="snippet-form-collection"
                   value={collectionId}
                   onChange={(e) => setCollectionId(e.target.value)}
                   disabled={saving}
@@ -196,11 +281,11 @@ export function CreateSnippetModal({
             )}
           </div>
           <div className="space-y-1.5">
-            <label htmlFor="create-snippet-tags" className={`block ${EYEBROW_MONO_CLASS}`}>
+            <label htmlFor="snippet-form-tags" className={`block ${EYEBROW_MONO_CLASS}`}>
               Tags
             </label>
             <input
-              id="create-snippet-tags"
+              id="snippet-form-tags"
               type="text"
               placeholder="Tags (comma-separated: docker, ops)"
               value={tags}
@@ -210,11 +295,11 @@ export function CreateSnippetModal({
             />
           </div>
           <div className="space-y-1.5">
-            <label htmlFor="create-snippet-content" className={`block ${EYEBROW_MONO_CLASS}`}>
+            <label htmlFor="snippet-form-content" className={`block ${EYEBROW_MONO_CLASS}`}>
               Snippet content
             </label>
             <textarea
-              id="create-snippet-content"
+              id="snippet-form-content"
               placeholder="Paste code or command..."
               rows={10}
               value={content}
@@ -225,13 +310,14 @@ export function CreateSnippetModal({
             />
           </div>
           <div className="space-y-1.5">
-            <label htmlFor="create-snippet-notes" className={`block ${EYEBROW_MONO_CLASS}`}>
+            <label htmlFor="snippet-form-notes" className={`block ${EYEBROW_MONO_CLASS}`}>
               Runbook Notes
             </label>
             <textarea
-              id="create-snippet-notes"
+              id="snippet-form-notes"
               placeholder="Runbook notes (optional)"
               rows={3}
+              maxLength={MAX_SNIPPET_NOTES_LENGTH}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               disabled={saving}
@@ -257,11 +343,47 @@ export function CreateSnippetModal({
               disabled={saving}
               className={pillButtonClass("primary", "min-h-10 px-4 py-2 text-sm sm:min-h-0")}
             >
-              {saving ? "Saving..." : "Save Snippet"}
+              {saving ? "Saving..." : submitLabel}
             </button>
           </div>
         </form>
       </div>
     </div>
+  );
+}
+
+/**
+ * Render the generalized snippet form modal supporting Create, Edit, and Duplicate workflows
+ * using a keyed inner form body so state resets cleanly without render-time ref mutations.
+ */
+export function SnippetFormModal({
+  open,
+  mode = "create",
+  initialSnippet = null,
+  saving,
+  collections,
+  defaultCollectionId = null,
+  onClose,
+  onCreate,
+  onUpdate,
+}: SnippetFormModalProps) {
+  if (!open) {
+    return null;
+  }
+
+  const formInstanceKey = `${mode}:${initialSnippet?.id ?? "new"}:${initialSnippet?.updatedAt ?? ""}:${mode === "create" ? (defaultCollectionId ?? "") : ""}`;
+
+  return (
+    <SnippetFormBody
+      key={formInstanceKey}
+      mode={mode}
+      initialSnippet={initialSnippet}
+      saving={saving}
+      collections={collections}
+      defaultCollectionId={defaultCollectionId}
+      onClose={onClose}
+      onCreate={onCreate}
+      onUpdate={onUpdate}
+    />
   );
 }

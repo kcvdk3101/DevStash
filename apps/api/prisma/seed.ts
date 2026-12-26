@@ -1,10 +1,31 @@
+import crypto from "node:crypto";
 import "dotenv/config";
 import bcrypt from "bcryptjs";
 import { prisma } from "../src/lib/prisma.js";
 
+type SeedLanguage =
+  | "typescript"
+  | "javascript"
+  | "python"
+  | "bash"
+  | "sql"
+  | "json"
+  | "go"
+  | "dockerfile"
+  | "tsx"
+  | "rust"
+  | "java"
+  | "csharp"
+  | "cpp"
+  | "yaml"
+  | "graphql"
+  | "html"
+  | "css"
+  | "markdown";
+
 interface SeedSnippet {
   title: string;
-  language: "typescript" | "python" | "bash" | "sql" | "json";
+  language: SeedLanguage;
   content: string;
   notes: string;
   tags: string[];
@@ -382,10 +403,737 @@ def batched(iterable: Iterable[T], size: int) -> Iterator[list[T]]:
     tags: ["json", "docker", "postgres"],
     isPublic: false,
   },
+
+  // Additional practical snippets across existing 5 languages (+1 each)
+  {
+    title: "PostgreSQL Table & Index Size Audit",
+    language: "sql",
+    content: `SELECT
+  relname AS table_name,
+  pg_size_pretty(pg_total_relation_size(relid)) AS total_size,
+  pg_size_pretty(pg_indexes_size(relid)) AS index_size
+FROM pg_catalog.pg_statio_user_tables
+ORDER BY pg_total_relation_size(relid) DESC
+LIMIT 15;`,
+    notes: "Inspect largest tables and index bloat quickly in PostgreSQL.",
+    tags: ["postgres", "performance", "storage"],
+    isPublic: true,
+    shareId: "sql-table-sizes",
+  },
+  {
+    title: "Safe Bash Script Strict Header",
+    language: "bash",
+    content: `#!/usr/bin/env bash
+set -euo pipefail
+IFS=$'\\n\\t'
+
+cleanup() {
+  echo "Cleaning up temporary artifacts..."
+}
+trap cleanup EXIT`,
+    notes: "Fails fast on errors, unset variables, or failed pipes while running cleanup on exit.",
+    tags: ["bash", "shell", "ops"],
+    isPublic: false,
+  },
+  {
+    title: "Type-Safe Discriminated Union Result Helper",
+    language: "typescript",
+    content: `export type Result<T, E = Error> =
+  | { ok: true; value: T }
+  | { ok: false; error: E };
+
+export function ok<T>(value: T): Result<T, never> {
+  return { ok: true, value };
+}
+
+export function err<E>(error: E): Result<never, E> {
+  return { ok: false, error };
+}`,
+    notes: "Explicit error handling without throwing across service boundaries.",
+    tags: ["typescript", "patterns", "error-handling"],
+    isPublic: false,
+  },
+  {
+    title: "Async Concurrent Fetch with Semaphore Limit",
+    language: "python",
+    content: `import asyncio
+from collections.abc import Awaitable, Callable
+
+async def gather_limited[T, R](
+    items: list[T],
+    worker: Callable[[T], Awaitable[R]],
+    limit: int = 5,
+) -> list[R]:
+    semaphore = asyncio.Semaphore(limit)
+
+    async def run(item: T) -> R:
+        async with semaphore:
+            return await worker(item)
+
+    return await asyncio.gather(*(run(item) for item in items))`,
+    notes: "Bounds concurrent async requests to avoid saturating downstream APIs.",
+    tags: ["python", "asyncio", "concurrency"],
+    isPublic: false,
+  },
+  {
+    title: "GitHub Actions Matrix Build Config",
+    language: "json",
+    content: `{
+  "nodeVersions": ["20.x", "22.x"],
+  "os": ["ubuntu-latest", "macos-latest"],
+  "failFast": false,
+  "cache": "pnpm"
+}`,
+    notes: "Reusable JSON matrix payload for dynamic GitHub Actions workflows.",
+    tags: ["json", "ci", "github"],
+    isPublic: false,
+  },
+
+  // JavaScript (2)
+  {
+    title: "Group Array Items by Key (Object.groupBy Fallback)",
+    language: "javascript",
+    content: `export function groupBy(items, getKey) {
+  return items.reduce((acc, item) => {
+    const key = String(getKey(item));
+    if (!acc[key]) acc[key] = [];
+    acc[key].push(item);
+    return acc;
+  }, Object.create(null));
+}`,
+    notes: "Uses a null-prototype object to avoid prototype pollution on untrusted keys.",
+    tags: ["javascript", "utilities", "arrays"],
+    isPublic: true,
+    shareId: "js-group-by",
+  },
+  {
+    title: "Abortable Fetch with Timeout",
+    language: "javascript",
+    content: `export async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}`,
+    notes: "Prevents hung network calls from leaking pending promises.",
+    tags: ["javascript", "fetch", "http"],
+    isPublic: false,
+  },
+
+  // Go (2)
+  {
+    title: "Graceful HTTP Server Shutdown",
+    language: "go",
+    content: `package main
+
+import (
+	"context"
+	"log"
+	"net/http"
+	"os/signal"
+	"syscall"
+	"time"
+)
+
+func runServer(srv *http.Server) {
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	go func() {
+		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			log.Fatalf("server error: %v", err)
+		}
+	}()
+
+	<-ctx.Done()
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	_ = srv.Shutdown(shutdownCtx)
+}`,
+    notes: "Drains active connections cleanly on SIGINT/SIGTERM in Kubernetes or Docker.",
+    tags: ["go", "http", "backend"],
+    isPublic: true,
+    shareId: "go-graceful-http",
+  },
+  {
+    title: "Bounded Worker Pool with Errgroup",
+    language: "go",
+    content: `package jobs
+
+import (
+	"context"
+	"golang.org/x/sync/errgroup"
+)
+
+func ProcessAll(ctx context.Context, ids []string, fn func(context.Context, string) error) error {
+	g, ctx := errgroup.WithContext(ctx)
+	g.SetLimit(8)
+
+	for _, id := range ids {
+		id := id
+		g.Go(func() error {
+			return fn(ctx, id)
+		})
+	}
+	return g.Wait()
+}`,
+    notes: "Cancels remaining goroutines on first error while capping concurrency at 8.",
+    tags: ["go", "concurrency", "workers"],
+    isPublic: false,
+  },
+
+  // Dockerfile (2)
+  {
+    title: "Multi-Stage Node.js Production Dockerfile",
+    language: "dockerfile",
+    content: `FROM node:22-alpine AS builder
+WORKDIR /app
+COPY package.json pnpm-lock.yaml ./
+RUN corepack enable && pnpm install --frozen-lockfile
+COPY . .
+RUN pnpm build
+
+FROM node:22-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+USER node
+COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/node_modules ./node_modules
+EXPOSE 4000
+CMD ["node", "dist/index.js"]`,
+    notes: "Runs as non-root user with lean final runtime layers.",
+    tags: ["dockerfile", "docker", "node"],
+    isPublic: true,
+    shareId: "dockerfile-node-multistage",
+  },
+  {
+    title: "Distroless Go Static Binary Dockerfile",
+    language: "dockerfile",
+    content: `FROM golang:1.23-alpine AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/server ./cmd/server
+
+FROM gcr.io/distroless/static-debian12:nonroot
+COPY --from=build /out/server /server
+EXPOSE 8080
+ENTRYPOINT ["/server"]`,
+    notes: "Minimal attack surface image containing only the static Go binary.",
+    tags: ["dockerfile", "go", "security"],
+    isPublic: false,
+  },
+
+  // TSX (2)
+  {
+    title: "Accessible Modal Escape & Backdrop Hook",
+    language: "tsx",
+    content: `import { useEffect, type ReactNode } from "react";
+
+interface DialogShellProps {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  children: ReactNode;
+}
+
+export function DialogShell({ open, onClose, title, children }: DialogShellProps) {
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
+
+  if (!open) return null;
+  return (
+    <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      {children}
+    </div>
+  );
+}`,
+    notes: "Lightweight accessible dialog wrapper with backdrop and Escape handling.",
+    tags: ["tsx", "react", "a11y"],
+    isPublic: true,
+    shareId: "tsx-dialog-shell",
+  },
+  {
+    title: "Debounced Controlled Search Input",
+    language: "tsx",
+    content: `import { useEffect, useState } from "react";
+
+export function SearchField({ onDebouncedChange }: { onDebouncedChange: (value: string) => void }) {
+  const [value, setValue] = useState("");
+
+  useEffect(() => {
+    const timer = setTimeout(() => onDebouncedChange(value.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [value, onDebouncedChange]);
+
+  return (
+    <input
+      type="search"
+      aria-label="Search items"
+      value={value}
+      onChange={(e) => setValue(e.target.value)}
+      placeholder="Search..."
+    />
+  );
+}`,
+    notes: "Colocates fast keystroke state locally and emits debounced query updates.",
+    tags: ["tsx", "react", "search"],
+    isPublic: false,
+  },
+
+  // Rust (2)
+  {
+    title: "Read Environment Variable with Typed Default",
+    language: "rust",
+    content: `use std::env;
+use std::str::FromStr;
+
+pub fn env_or_default<T: FromStr>(key: &str, default: T) -> T {
+    env::var(key)
+        .ok()
+        .and_then(|raw| raw.parse::<T>().ok())
+        .unwrap_or(default)
+}`,
+    notes: "Generic config helper supporting any type implementing FromStr.",
+    tags: ["rust", "config", "utilities"],
+    isPublic: true,
+    shareId: "rust-env-default",
+  },
+  {
+    title: "Tokio Retry Loop with Backoff",
+    language: "rust",
+    content: `use std::time::Duration;
+use tokio::time::sleep;
+
+pub async fn retry_async<T, E, F, Fut>(attempts: usize, mut task: F) -> Result<T, E>
+where
+    F: FnMut() -> Fut,
+    Fut: std::future::Future<Output = Result<T, E>>,
+{
+    let mut last_err = None;
+    for attempt in 0..attempts {
+        match task().await {
+            Ok(val) => return Ok(val),
+            Err(err) => {
+                last_err = Some(err);
+                sleep(Duration::from_millis(150 * (1 << attempt))).await;
+            }
+        }
+    }
+    Err(last_err.expect("attempts must be > 0"))
+}`,
+    notes: "Async exponential backoff helper for transient RPC or HTTP failures.",
+    tags: ["rust", "tokio", "async"],
+    isPublic: false,
+  },
+
+  // Java (2)
+  {
+    title: "Immutable DTO Record with Compact Validation",
+    language: "java",
+    content: `public record CreateSnippetRequest(String title, String language, String content) {
+    public CreateSnippetRequest {
+        if (title == null || title.isBlank()) {
+            throw new IllegalArgumentException("Title is required");
+        }
+        if (language == null || language.isBlank()) {
+            throw new IllegalArgumentException("Language is required");
+        }
+        title = title.trim();
+        language = language.trim().toLowerCase();
+    }
+}`,
+    notes: "Java 17+ record normalizing and validating boundary inputs in its compact constructor.",
+    tags: ["java", "records", "validation"],
+    isPublic: true,
+    shareId: "java-record-dto",
+  },
+  {
+    title: "Virtual Threads Parallel Task Executor",
+    language: "java",
+    content: `import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
+
+public final class VirtualRunner {
+    public static <T> List<T> runAll(List<Callable<T>> tasks) throws Exception {
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            var futures = executor.invokeAll(tasks);
+            return futures.stream().map(f -> {
+                try { return f.get(); } catch (Exception e) { throw new RuntimeException(e); }
+            }).toList();
+        }
+    }
+}`,
+    notes: "Leverages Java 21 virtual threads for high-throughput blocking I/O fan-out.",
+    tags: ["java", "concurrency", "java21"],
+    isPublic: false,
+  },
+
+  // C# (2)
+  {
+    title: "Minimal API Endpoint with Typed Results",
+    language: "csharp",
+    content: `using Microsoft.AspNetCore.Http.HttpResults;
+
+app.MapGet("/api/snippets/{id}", async Task<Results<Ok<SnippetDto>, NotFound>> (
+    string id,
+    ISnippetService service,
+    CancellationToken ct) =>
+{
+    var snippet = await service.GetByIdAsync(id, ct);
+    return snippet is not null ? TypedResults.Ok(snippet) : TypedResults.NotFound();
+});`,
+    notes: "Compile-time OpenAPI response types using ASP.NET Core TypedResults.",
+    tags: ["csharp", "dotnet", "api"],
+    isPublic: true,
+    shareId: "csharp-minimal-api",
+  },
+  {
+    title: "Channel-Based Background Queue Worker",
+    language: "csharp",
+    content: `using System.Threading.Channels;
+
+public sealed class JobQueue<T>
+{
+    private readonly Channel<T> _channel = Channel.CreateBounded<T>(new BoundedChannelOptions(100)
+    {
+        FullMode = BoundedChannelFullMode.Wait
+    });
+
+    public ValueTask EnqueueAsync(T item, CancellationToken ct = default) =>
+        _channel.Writer.WriteAsync(item, ct);
+
+    public IAsyncEnumerable<T> ReadAllAsync(CancellationToken ct = default) =>
+        _channel.Reader.ReadAllAsync(ct);
+}`,
+    notes: "Backpressure-aware in-process async queue using System.Threading.Channels.",
+    tags: ["csharp", "async", "channels"],
+    isPublic: false,
+  },
+
+  // C++ (2)
+  {
+    title: "RAII Scope Guard Utility",
+    language: "cpp",
+    content: `#include <utility>
+
+template <typename Fn>
+class ScopeExit {
+public:
+    explicit ScopeExit(Fn&& fn) : fn_(std::forward<Fn>(fn)) {}
+    ~ScopeExit() { if (active_) fn_(); }
+    void dismiss() noexcept { active_ = false; }
+
+private:
+    Fn fn_;
+    bool active_ = true;
+};`,
+    notes: "Guarantees deterministic cleanup on early returns or thrown exceptions.",
+    tags: ["cpp", "raii", "patterns"],
+    isPublic: true,
+    shareId: "cpp-scope-exit",
+  },
+  {
+    title: "Split String View Without Allocations",
+    language: "cpp",
+    content: `#include <string_view>
+#include <vector>
+
+std::vector<std::string_view> split_view(std::string_view input, char delim) {
+    std::vector<std::string_view> parts;
+    size_t start = 0;
+    while (start <= input.size()) {
+        size_t pos = input.find(delim, start);
+        if (pos == std::string_view::npos) {
+            parts.push_back(input.substr(start));
+            break;
+        }
+        parts.push_back(input.substr(start, pos - start));
+        start = pos + 1;
+    }
+    return parts;
+}`,
+    notes: "Zero-copy tokenization over std::string_view.",
+    tags: ["cpp", "strings", "performance"],
+    isPublic: false,
+  },
+
+  // YAML (2)
+  {
+    title: "Docker Compose Postgres with Healthcheck",
+    language: "yaml",
+    content: `services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: dev
+      POSTGRES_PASSWORD: dev
+      POSTGRES_DB: devstash
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dev -d devstash"]
+      interval: 5s
+      timeout: 3s
+      retries: 5`,
+    notes: "Ensures dependent API containers wait until PostgreSQL accepts connections.",
+    tags: ["yaml", "docker", "postgres"],
+    isPublic: true,
+    shareId: "yaml-compose-postgres",
+  },
+  {
+    title: "Kubernetes Deployment Readiness & Liveness Probes",
+    language: "yaml",
+    content: `apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: devstash-api
+spec:
+  replicas: 2
+  template:
+    spec:
+      containers:
+        - name: api
+          image: ghcr.io/org/devstash-api:latest
+          ports:
+            - containerPort: 4000
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 4000
+            initialDelaySeconds: 5
+            periodSeconds: 10`,
+    notes: "Prevents zero-downtime rollouts from routing traffic before the API is ready.",
+    tags: ["yaml", "kubernetes", "devops"],
+    isPublic: false,
+  },
+
+  // GraphQL (2)
+  {
+    title: "Cursor-Paginated Snippet Connection Schema",
+    language: "graphql",
+    content: `type Snippet {
+  id: ID!
+  title: String!
+  language: String!
+  tags: [String!]!
+  isPinned: Boolean!
+  updatedAt: String!
+}
+
+type SnippetEdge {
+  cursor: String!
+  node: Snippet!
+}
+
+type SnippetConnection {
+  edges: [SnippetEdge!]!
+  hasNextPage: Boolean!
+  totalCount: Int!
+}`,
+    notes: "Relay-style cursor pagination schema for deterministic infinite lists.",
+    tags: ["graphql", "schema", "pagination"],
+    isPublic: true,
+    shareId: "gql-cursor-connection",
+  },
+  {
+    title: "Search Snippets Query with Fragment",
+    language: "graphql",
+    content: `fragment SnippetSummary on Snippet {
+  id
+  title
+  language
+  tags
+  isPinned
+}
+
+query SearchSnippets($q: String, $language: String, $first: Int = 20) {
+  snippets(query: $q, language: $language, first: $first) {
+    totalCount
+    hasNextPage
+    edges {
+      cursor
+      node {
+        ...SnippetSummary
+      }
+    }
+  }
+}`,
+    notes: "Reusable GraphQL fragment for list cards and command palette rows.",
+    tags: ["graphql", "query", "fragments"],
+    isPublic: false,
+  },
+
+  // HTML (2)
+  {
+    title: "Accessible Skip-to-Main-Content Landmark",
+    language: "html",
+    content: `<a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50">
+  Skip to main content
+</a>
+<header role="banner">
+  <nav aria-label="Primary navigation">...</nav>
+</header>
+<main id="main-content" tabindex="-1">
+  <h1>Dashboard</h1>
+</main>`,
+    notes: "Lets keyboard and screen-reader users bypass repetitive navigation rails.",
+    tags: ["html", "a11y", "semantics"],
+    isPublic: true,
+    shareId: "html-skip-link",
+  },
+  {
+    title: "Native Disclosure Accordion with Details/Summary",
+    language: "html",
+    content: `<details name="faq" open>
+  <summary>How are snippets authenticated?</summary>
+  <p>Sessions use HttpOnly, SameSite=Lax JWT cookies validated by the API middleware.</p>
+</details>
+<details name="faq">
+  <summary>Can I share a snippet publicly?</summary>
+  <p>Toggle Public in the preview toolbar to generate an unlisted read-only link.</p>
+</details>`,
+    notes: "Zero-JavaScript exclusive accordion using the shared HTML `name` attribute.",
+    tags: ["html", "ui", "native"],
+    isPublic: false,
+  },
+
+  // CSS (2)
+  {
+    title: "Container Query Responsive Card Header",
+    language: "css",
+    content: `.preview-shell {
+  container-type: inline-size;
+}
+
+.preview-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+@container (min-width: 42rem) {
+  .preview-header {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+}`,
+    notes: "Adapts layout to the pane's actual width instead of global viewport breakpoints.",
+    tags: ["css", "responsive", "container-queries"],
+    isPublic: true,
+    shareId: "css-container-header",
+  },
+  {
+    title: "Reduced-Motion Safe Micro-Interaction Keyframes",
+    language: "css",
+    content: `@keyframes fade-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.enter-panel {
+  animation: fade-slide-up 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enter-panel {
+    animation: none;
+  }
+}`,
+    notes: "Respects OS reduced-motion preferences while keeping transitions crisp.",
+    tags: ["css", "animation", "a11y"],
+    isPublic: false,
+  },
+
+  // Markdown (2)
+  {
+    title: "Incident Postmortem Runbook Template",
+    language: "markdown",
+    content: `# Incident Postmortem: <Title>
+
+- **Date:** YYYY-MM-DD
+- **Severity:** SEV-2
+- **Duration:** 22 minutes
+
+## Impact
+Describe affected endpoints, users, and error rates.
+
+## Root Cause
+Pinpoint the triggering change and underlying system weakness.
+
+## Action Items
+- [ ] Add automated regression test
+- [ ] Update deployment alert thresholds`,
+    notes: "Blameless incident review template for quick engineering handoffs.",
+    tags: ["markdown", "runbook", "ops"],
+    isPublic: true,
+    shareId: "md-postmortem-template",
+  },
+  {
+    title: "Architecture Decision Record (ADR) Skeleton",
+    language: "markdown",
+    content: `# ADR-NNN: <Decision Title>
+
+- **Status:** Proposed | Accepted | Superseded
+- **Context:** What architectural trade-off forced this decision?
+
+## Decision
+State the chosen approach clearly in 2–3 sentences.
+
+## Consequences
+- **Positive:** Faster iteration, simpler deployment.
+- **Negative:** Requires migration path if scale exceeds threshold.`,
+    notes: "Lightweight ADR format to document long-lived technical choices.",
+    tags: ["markdown", "adr", "docs"],
+    isPublic: false,
+  },
 ];
 
+function resolveUniqueShareId(
+  preferred: string | undefined,
+  isPublic: boolean,
+  occupied: Set<string>
+): string | null {
+  if (!isPublic) {
+    return null;
+  }
+  if (preferred && !occupied.has(preferred)) {
+    occupied.add(preferred);
+    return preferred;
+  }
+
+  let candidate: string;
+  do {
+    candidate = preferred
+      ? `${preferred}-${crypto.randomBytes(3).toString("hex")}`
+      : crypto.randomBytes(5).toString("hex");
+  } while (occupied.has(candidate));
+
+  occupied.add(candidate);
+  return candidate;
+}
+
 async function main() {
-  const email = "dev@devstash.local";
+  const email = process.env.SEED_USER_EMAIL?.trim() || "dev@devstash.local";
   const passwordHash = await bcrypt.hash("password123", 10);
 
   const user = await prisma.user.upsert({
@@ -398,11 +1146,20 @@ async function main() {
     },
   });
 
-  const existing = await prisma.snippet.findMany({
-    where: { userId: user.id },
-    select: { title: true },
-  });
+  const [existing, existingShareRows] = await Promise.all([
+    prisma.snippet.findMany({
+      where: { userId: user.id },
+      select: { title: true },
+    }),
+    prisma.snippet.findMany({
+      where: { shareId: { not: null } },
+      select: { shareId: true },
+    }),
+  ]);
   const existingTitles = new Set(existing.map((s) => s.title));
+  const occupiedShareIds = new Set<string>(
+    existingShareRows.flatMap((row) => (row.shareId ? [row.shareId] : []))
+  );
 
   const toCreate = SEED_SNIPPETS.filter((s) => !existingTitles.has(s.title)).map(
     (s) => ({
@@ -412,7 +1169,7 @@ async function main() {
       notes: s.notes,
       tags: s.tags.map((t) => t.trim().toLowerCase()),
       isPublic: s.isPublic,
-      shareId: s.shareId ?? null,
+      shareId: resolveUniqueShareId(s.shareId, s.isPublic, occupiedShareIds),
       userId: user.id,
     })
   );
@@ -422,7 +1179,7 @@ async function main() {
   }
 
   console.log(
-    `Seeded DevStash demo user (dev@devstash.local / password123). Added ${toCreate.length} new snippets.`
+    `Seeded DevStash user (${email}). Added ${toCreate.length} new snippets (${SEED_SNIPPETS.length} total templates across 18 languages).`
   );
 }
 

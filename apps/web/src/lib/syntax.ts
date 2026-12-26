@@ -18,8 +18,19 @@ const LANGUAGE_ALIASES: Record<string, string> = {
   postgres: "sql",
   postgresql: "sql",
   golang: "go",
+  cs: "csharp",
+  "c#": "csharp",
+  dotnet: "csharp",
+  docker: "dockerfile",
+  containerfile: "dockerfile",
+  "c++": "cpp",
+  cc: "cpp",
+  cxx: "cpp",
+  hpp: "cpp",
+  gql: "graphql",
   md: "markdown",
   html: "markup",
+  htm: "markup",
   xml: "markup",
 };
 
@@ -54,6 +65,98 @@ if (typeof Prism.languages.bash !== "object") {
     },
     number: /\b\d+\b/,
     operator: /&&|\|\||>>|[|&;<>]=?|=/,
+  };
+}
+
+/**
+ * Register a lightweight, linear-time Java grammar on Prism when not bundled by default.
+ */
+if (typeof Prism.languages.java !== "object") {
+  Prism.languages.java = {
+    comment: [/\/\*[\s\S]*?\*\//, /\/\/.*/],
+    string: {
+      pattern: /"(?:\\.|[^"\\\r\n])*"/,
+      greedy: true,
+    },
+    char: {
+      pattern: /'(?:\\.|[^'\\\r\n])'/,
+      greedy: true,
+    },
+    "class-name": /@[A-Za-z_]\w*/,
+    keyword:
+      /\b(?:abstract|assert|boolean|break|byte|case|catch|char|class|const|continue|default|do|double|else|enum|exports|extends|final|finally|float|for|if|implements|import|instanceof|int|interface|long|module|native|new|non-sealed|null|open|opens|package|permits|private|protected|provides|public|record|requires|return|sealed|short|static|strictfp|super|switch|synchronized|this|throw|throws|to|transient|transitive|try|uses|var|void|volatile|while|with|yield)\b/,
+    boolean: /\b(?:true|false)\b/,
+    function: /\b[a-zA-Z_]\w*(?=\s*\()/,
+    number: /\b(?:0x[\da-fA-F]+|\d+(?:\.\d+)?[lLfFdD]?)\b/,
+    operator: /->|::|[+\-*/%&|^~<>!=]=?/,
+    punctuation: /[{}[\];(),.:]/,
+  };
+}
+
+/**
+ * Register a lightweight, linear-time C# grammar on Prism when not bundled by default.
+ */
+if (typeof Prism.languages.csharp !== "object") {
+  Prism.languages.csharp = {
+    comment: [/\/\*[\s\S]*?\*\//, /\/\/.*/],
+    string: [
+      {
+        pattern: /@"(?:""|[^"])*"/,
+        greedy: true,
+      },
+      {
+        pattern: /\$?"(?:\\.|[^"\\\r\n])*"/,
+        greedy: true,
+      },
+    ],
+    char: {
+      pattern: /'(?:\\.|[^'\\\r\n])'/,
+      greedy: true,
+    },
+    keyword:
+      /\b(?:abstract|as|async|await|base|bool|break|byte|case|catch|char|checked|class|const|continue|decimal|default|delegate|do|double|else|enum|event|explicit|extern|finally|fixed|float|for|foreach|from|get|global|goto|if|implicit|in|init|int|interface|internal|is|join|let|lock|long|namespace|new|notnull|null|object|operator|orderby|out|override|params|partial|private|protected|public|readonly|record|ref|required|return|sbyte|sealed|select|set|short|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|uint|ulong|unchecked|unsafe|ushort|using|value|var|virtual|void|volatile|when|where|while|with|yield)\b/,
+    boolean: /\b(?:true|false)\b/,
+    function: /\b[a-zA-Z_]\w*(?=\s*\()/,
+    number: /\b(?:0x[\da-fA-F]+|\d+(?:\.\d+)?[mMfFdDuUlL]?)\b/,
+    operator: /=>|\?\?|\?\.|[+\-*/%&|^~<>!=]=?/,
+    punctuation: /[{}[\];(),.:]/,
+  };
+}
+
+/**
+ * Register a lightweight, linear-time Dockerfile grammar on Prism when not bundled by default.
+ */
+if (typeof Prism.languages.dockerfile !== "object") {
+  Prism.languages.dockerfile = {
+    comment: {
+      pattern: /(^|\s)#.*/,
+      lookbehind: true,
+    },
+    string: [
+      {
+        pattern: /"(?:\\.|[^"\\\r\n])*"/,
+        greedy: true,
+      },
+      {
+        pattern: /'[^'\r\n]*'/,
+        greedy: true,
+      },
+    ],
+    keyword: [
+      {
+        pattern:
+          /(^\s*)(?:ADD|ARG|CMD|COPY|ENTRYPOINT|ENV|EXPOSE|FROM|HEALTHCHECK|LABEL|MAINTAINER|ONBUILD|RUN|SHELL|STOPSIGNAL|USER|VOLUME|WORKDIR)\b/im,
+        lookbehind: true,
+      },
+      /\bAS\b/i,
+    ],
+    variable: /\$\{[^}\r\n]+\}|\$[A-Za-z_]\w*/,
+    "attr-name": {
+      pattern: /(^|\s)--[a-zA-Z0-9][a-zA-Z0-9_-]*/,
+      lookbehind: true,
+    },
+    number: /\b\d+\b/,
+    operator: /&&|\|\||\\$|=/m,
   };
 }
 

@@ -8,6 +8,7 @@ import type { Collection, User } from "@/lib/api";
 import { LANGUAGES } from "@/lib/snippets";
 import { getTechColor } from "@/lib/techColors";
 
+const LANGUAGES_COLLAPSED_LIMIT = 8;
 const TAGS_COLLAPSED_LIMIT = 10;
 
 export interface SnippetSidebarProps {
@@ -70,7 +71,18 @@ export function SnippetSidebar({
   mobileOpen = false,
   onCloseMobile,
 }: SnippetSidebarProps) {
+  const [showAllLanguages, setShowAllLanguages] = useState(false);
   const [showAllTags, setShowAllTags] = useState(false);
+
+  const collapsedLanguages: readonly string[] = LANGUAGES.slice(0, LANGUAGES_COLLAPSED_LIMIT);
+  const visibleLanguages: readonly string[] =
+    showAllLanguages || LANGUAGES.length <= LANGUAGES_COLLAPSED_LIMIT
+      ? LANGUAGES
+      : langFilter &&
+          (LANGUAGES as readonly string[]).includes(langFilter) &&
+          !collapsedLanguages.includes(langFilter)
+        ? [...collapsedLanguages, langFilter]
+        : collapsedLanguages;
 
   const collapsedTags = allTags.slice(0, TAGS_COLLAPSED_LIMIT);
   const visibleTags =
@@ -151,7 +163,7 @@ export function SnippetSidebar({
             >
               All
             </button>
-            {LANGUAGES.map((lang) => {
+            {visibleLanguages.map((lang) => {
               const tech = getTechColor(lang);
               return (
                 <button
@@ -170,6 +182,15 @@ export function SnippetSidebar({
               );
             })}
           </div>
+          {LANGUAGES.length > LANGUAGES_COLLAPSED_LIMIT && (
+            <button
+              type="button"
+              onClick={() => setShowAllLanguages((prev) => !prev)}
+              className="mt-2 font-mono text-[11px] uppercase tracking-[0.08em] text-body-muted transition-colors hover:text-ink"
+            >
+              {showAllLanguages ? "Show less" : `Show all (${LANGUAGES.length})`}
+            </button>
+          )}
         </div>
 
         <div>

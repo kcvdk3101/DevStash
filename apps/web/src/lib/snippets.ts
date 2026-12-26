@@ -1,8 +1,44 @@
 import type { Snippet } from "@/lib/api";
 
-export const LANGUAGES = ["typescript", "python", "bash", "sql", "json"] as const;
+export const LANGUAGES = [
+  "typescript",
+  "javascript",
+  "python",
+  "bash",
+  "sql",
+  "json",
+  "go",
+  "dockerfile",
+  "tsx",
+  "rust",
+  "java",
+  "csharp",
+  "cpp",
+  "yaml",
+  "graphql",
+  "html",
+  "css",
+  "markdown",
+] as const;
 
 export type SnippetLanguage = (typeof LANGUAGES)[number];
+
+export const MAX_SNIPPET_TITLE_LENGTH = 160;
+const DUPLICATE_TITLE_SUFFIX = " (Copy)";
+
+/**
+ * Build a duplicate snippet title ("<Title> (Copy)") safely clamped to the API max title length.
+ */
+export function buildDuplicateTitle(
+  title: string,
+  maxLength: number = MAX_SNIPPET_TITLE_LENGTH
+): string {
+  const trimmed = title.trim();
+  const maxBaseLength = Math.max(0, maxLength - DUPLICATE_TITLE_SUFFIX.length);
+  const base =
+    trimmed.length > maxBaseLength ? trimmed.slice(0, maxBaseLength).trimEnd() : trimmed;
+  return base ? `${base}${DUPLICATE_TITLE_SUFFIX}` : "Untitled (Copy)".slice(0, maxLength);
+}
 
 /**
  * Sort snippets with pinned items first, then most recently updated descending.
