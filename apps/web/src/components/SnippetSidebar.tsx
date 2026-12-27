@@ -155,7 +155,7 @@ export function SnippetSidebar({
             <button
               type="button"
               onClick={() => onSelectLang("")}
-              className={`block w-full rounded-full border px-3 py-1 text-left text-xs transition-all duration-150 ${
+              className={`flex min-h-10 w-full items-center rounded-full border px-3 py-1 text-left text-xs transition-all duration-150 sm:min-h-0 ${
                 langFilter === ""
                   ? "border-pill-border bg-canvas-soft text-ink"
                   : "border-transparent text-body-muted hover:border-hairline hover:bg-canvas-soft hover:text-ink"
@@ -170,7 +170,7 @@ export function SnippetSidebar({
                   key={lang}
                   type="button"
                   onClick={() => onSelectLang(lang)}
-                  className={`flex w-full items-center gap-2 rounded-full border px-3 py-1 text-left text-xs transition-all duration-150 ${
+                  className={`flex min-h-10 w-full items-center gap-2 rounded-full border px-3 py-1 text-left text-xs transition-all duration-150 sm:min-h-0 ${
                     langFilter === lang
                       ? tech.activeBadge
                       : "border-transparent text-body-muted hover:border-hairline hover:bg-canvas-soft hover:text-ink"
@@ -186,7 +186,7 @@ export function SnippetSidebar({
             <button
               type="button"
               onClick={() => setShowAllLanguages((prev) => !prev)}
-              className="mt-2 font-mono text-[11px] uppercase tracking-[0.08em] text-body-muted transition-colors hover:text-ink"
+              className="mt-1 inline-flex min-h-10 items-center font-mono text-[11px] uppercase tracking-[0.08em] text-body-muted transition-colors hover:text-ink sm:mt-2 sm:min-h-0"
             >
               {showAllLanguages ? "Show less" : `Show all (${LANGUAGES.length})`}
             </button>
@@ -218,7 +218,7 @@ export function SnippetSidebar({
             <button
               type="button"
               onClick={() => setShowAllTags((prev) => !prev)}
-              className="mt-2 font-mono text-[11px] uppercase tracking-[0.08em] text-body-muted transition-colors hover:text-ink"
+              className="mt-1 inline-flex min-h-10 items-center font-mono text-[11px] uppercase tracking-[0.08em] text-body-muted transition-colors hover:text-ink sm:mt-2 sm:min-h-0"
             >
               {showAllTags ? "Show less" : `Show all (${allTags.length})`}
             </button>

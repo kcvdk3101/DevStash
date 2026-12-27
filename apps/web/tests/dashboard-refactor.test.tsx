@@ -295,6 +295,7 @@ describe("HomePage refactored flows (AC-1..AC-7)", () => {
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Delete snippet" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm delete" }));
 
     await waitFor(() => {
       expect(screen.getByRole("alert").textContent).toBe("Delete failed");

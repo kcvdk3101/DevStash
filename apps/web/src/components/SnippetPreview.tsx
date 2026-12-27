@@ -2,7 +2,7 @@
 
 import { ArrowLeft, Check, Code2, Copy, CopyPlus, Folder, Pencil, Share2, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { PinIcon } from "@/components/icons";
 import {
   CodeBlock,
@@ -65,6 +65,19 @@ export function SnippetPreview({
   onBack,
 }: SnippetPreviewProps) {
   const [copyError, setCopyError] = useState<string | null>(null);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const isDeleting = Boolean(snippet && deletingId === snippet.id);
+
+  useEffect(() => {
+    if (!confirmingDelete || isDeleting) return;
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setConfirmingDelete(false);
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [confirmingDelete, isDeleting]);
   const {
     copied: copiedShareLink,
     copyError: shareCopyError,
@@ -114,7 +127,6 @@ export function SnippetPreview({
 
   const isPinning = pinningId === snippet.id;
   const isSharing = sharingId === snippet.id;
-  const isDeleting = deletingId === snippet.id;
   const isUpdating = updatingId === snippet.id;
   const isMovingCollection = movingCollectionId === snippet.id;
   const isSnippetBusy = isDeleting || isUpdating;
@@ -135,7 +147,7 @@ export function SnippetPreview({
             {hasMetadata && (
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 {onChangeCollection && (
-                  <div className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-canvas-soft px-2.5 py-0.5 transition-colors hover:border-border-hover focus-within:border-sky-400/70">
+                  <div className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-hairline bg-canvas-soft px-2.5 py-0.5 transition-colors hover:border-border-hover focus-within:border-sky-400/70 sm:min-h-0">
                     <Folder aria-hidden="true" className="h-3 w-3 shrink-0 text-body-muted" />
                     <select
                       aria-label="Snippet collection"
@@ -172,8 +184,11 @@ export function SnippetPreview({
               <button
                 type="button"
                 disabled={isSnippetBusy || duplicating}
-                onClick={() => onEdit(snippet)}
-                className={pillButtonClass("outlineSm", "flex items-center gap-1.5")}
+                onClick={() => {
+                  setConfirmingDelete(false);
+                  onEdit(snippet);
+                }}
+                className={pillButtonClass("outlineSm", "flex min-h-10 items-center gap-1.5 sm:min-h-0")}
               >
                 <Pencil className="h-3.5 w-3.5" />
                 Edit
@@ -183,8 +198,11 @@ export function SnippetPreview({
               <button
                 type="button"
                 disabled={isSnippetBusy || duplicating}
-                onClick={() => onDuplicate(snippet)}
-                className={pillButtonClass("outlineSm", "flex items-center gap-1.5")}
+                onClick={() => {
+                  setConfirmingDelete(false);
+                  onDuplicate(snippet);
+                }}
+                className={pillButtonClass("outlineSm", "flex min-h-10 items-center gap-1.5 sm:min-h-0")}
               >
                 <CopyPlus className="h-3.5 w-3.5" />
                 Duplicate
@@ -196,7 +214,7 @@ export function SnippetPreview({
               onClick={() => onTogglePin(snippet)}
               className={pillButtonClass(
                 snippet.isPinned ? "sunsetActive" : "pinIdle",
-                "flex items-center gap-1.5"
+                "flex min-h-10 items-center gap-1.5 sm:min-h-0"
               )}
             >
               <PinIcon className="h-3.5 w-3.5" />
@@ -208,7 +226,7 @@ export function SnippetPreview({
               onClick={() => onToggleShare(snippet)}
               className={pillButtonClass(
                 snippet.isPublic ? "publicPill" : "privatePill",
-                "flex items-center gap-1.5"
+                "flex min-h-10 items-center gap-1.5 sm:min-h-0"
               )}
             >
               {snippet.isPublic ? (
@@ -218,16 +236,47 @@ export function SnippetPreview({
               )}
               {snippet.isPublic ? "Public" : "Private"}
             </button>
-            <button
-              type="button"
-              disabled={isSnippetBusy}
-              onClick={() => onDelete(snippet.id)}
-              className={pillButtonClass("dangerIcon")}
-              title="Delete snippet"
-              aria-label="Delete snippet"
-            >
-              <Trash2 className="h-4 w-4" />
-            </button>
+            {confirmingDelete ? (
+              <div
+                role="group"
+                aria-label="Confirm delete snippet"
+                className="flex items-center gap-1.5"
+              >
+                <button
+                  type="button"
+                  disabled={isSnippetBusy}
+                  onClick={() => {
+                    setConfirmingDelete(false);
+                    onDelete(snippet.id);
+                  }}
+                  className={pillButtonClass("dangerOutline", "min-h-10 sm:min-h-0")}
+                >
+                  Confirm delete
+                </button>
+                <button
+                  type="button"
+                  disabled={isSnippetBusy}
+                  onClick={() => setConfirmingDelete(false)}
+                  className={pillButtonClass("outlineSm", "min-h-10 sm:min-h-0")}
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                disabled={isSnippetBusy}
+                onClick={() => setConfirmingDelete(true)}
+                className={pillButtonClass(
+                  "dangerIcon",
+                  "inline-flex min-h-10 min-w-10 items-center justify-center sm:min-h-0 sm:min-w-0"
+                )}
+                title="Delete snippet"
+                aria-label="Delete snippet"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            )}
           </div>
         </div>
 
@@ -259,7 +308,7 @@ export function SnippetPreview({
               }}
               className={pillButtonClass(
                 copiedShareLink ? "copySuccess" : "copy",
-                "flex shrink-0 items-center gap-1.5"
+                "flex min-h-10 shrink-0 items-center gap-1.5 sm:min-h-0"
               )}
             >
               {copiedShareLink ? (
