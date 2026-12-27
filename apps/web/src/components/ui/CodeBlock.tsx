@@ -122,13 +122,17 @@ export function CodeBlockCopyButton({
       ? "copyIconSuccess"
       : "copyIcon";
 
+  const touchTargetClasses = label
+    ? "min-h-10 sm:min-h-0"
+    : "min-h-10 min-w-10 justify-center sm:min-h-0 sm:min-w-0";
+
   return (
     <button
       type="button"
       onClick={() => void copy(value)}
       aria-label={accessibleLabel}
       title={accessibleLabel}
-      className={pillButtonClass(variant, `flex items-center gap-1.5 ${className}`)}
+      className={pillButtonClass(variant, `flex items-center gap-1.5 ${touchTargetClasses} ${className}`)}
     >
       {copied ? (
         <Check className="h-3.5 w-3.5 animate-ds-pop" />

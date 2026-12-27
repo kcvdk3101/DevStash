@@ -5,6 +5,7 @@ import { CommandPalette } from "@/components/CommandPalette";
 import { SnippetFormModal } from "@/components/SnippetFormModal";
 import { PublicShareView } from "@/components/PublicShareView";
 import { SnippetPreview } from "@/components/SnippetPreview";
+import { SnippetSidebar } from "@/components/SnippetSidebar";
 import { useDashboardLayout } from "@/hooks/useDashboardLayout";
 import type { Collection, Snippet, User } from "@/lib/api";
 import { renderWithQueryClient } from "./test-utils";
@@ -197,8 +198,9 @@ describe("Responsive dashboard shell (Slice 1: AC-1..AC-4, AC-8)", () => {
     expect(activePreview.className).toContain("block");
     expect(activePreview.className).not.toContain("hidden md:block");
 
-    // Deleting the active snippet returns mobile view to list
+    // Deleting the active snippet requires inline confirmation and returns mobile view to list
     fireEvent.click(within(activePreview).getByRole("button", { name: "Delete snippet" }));
+    fireEvent.click(within(activePreview).getByRole("button", { name: "Confirm delete" }));
     await waitFor(() => {
       expect(listPane.className).toContain("w-full");
       expect(screen.getByRole("main").className).toContain("hidden md:block");
@@ -273,6 +275,11 @@ describe("Responsive components (Slice 2: AC-5..AC-7)", () => {
     const modalCard = dialog.firstElementChild as HTMLElement;
     expect(modalCard.className).toContain("max-h-[90dvh]");
     expect(modalCard.className).toContain("overflow-y-auto");
+    expect(modalCard.firstElementChild?.className).toContain("sticky");
+    expect(modalCard.firstElementChild?.className).toContain("top-0");
+    const submitFooter = screen.getByRole("button", { name: "Save Snippet" }).parentElement;
+    expect(submitFooter?.className).toContain("sticky");
+    expect(submitFooter?.className).toContain("bottom-0");
 
     const languageSelect = screen.getByLabelText("Language");
     expect(languageSelect.parentElement?.parentElement?.className).toContain("grid-cols-1");
@@ -338,5 +345,76 @@ describe("Responsive components (Slice 2: AC-5..AC-7)", () => {
     expect(result.current.sidebarOpen).toBe(false);
     expect(result.current.modalOpen).toBe(false);
     expect(result.current.mobileView).toBe("list");
+  });
+
+  it("requires inline confirmation before deleting and provides mobile-sized touch targets", () => {
+    const onDelete = vi.fn();
+    renderWithQueryClient(
+      <SnippetPreview
+        snippet={snippetB}
+        pinningId={null}
+        sharingId={null}
+        deletingId={null}
+        actionError={null}
+        onEdit={vi.fn()}
+        onDuplicate={vi.fn()}
+        onTogglePin={vi.fn()}
+        onToggleShare={vi.fn()}
+        onDelete={onDelete}
+      />
+    );
+
+    const editBtn = screen.getByRole("button", { name: "Edit" });
+    const duplicateBtn = screen.getByRole("button", { name: "Duplicate" });
+    const pinBtn = screen.getByRole("button", { name: "Pin" });
+    const visibilityBtn = screen.getByRole("button", { name: "Private" });
+    const deleteBtn = screen.getByRole("button", { name: "Delete snippet" });
+    const copyCodeBtn = screen.getByRole("button", { name: "Copy code block" });
+
+    for (const btn of [editBtn, duplicateBtn, pinBtn, visibilityBtn, deleteBtn, copyCodeBtn]) {
+      expect(btn.className).toContain("min-h-10");
+      expect(btn.className).toContain("sm:min-h-0");
+    }
+
+    // First click reveals inline confirmation without deleting
+    fireEvent.click(deleteBtn);
+    expect(onDelete).not.toHaveBeenCalled();
+    expect(screen.getByRole("group", { name: "Confirm delete snippet" })).toBeTruthy();
+
+    // Cancel dismisses without deleting
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onDelete).not.toHaveBeenCalled();
+    expect(screen.queryByRole("group", { name: "Confirm delete snippet" })).toBeNull();
+
+    // Escape dismisses without deleting
+    fireEvent.click(screen.getByRole("button", { name: "Delete snippet" }));
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onDelete).not.toHaveBeenCalled();
+    expect(screen.queryByRole("group", { name: "Confirm delete snippet" })).toBeNull();
+
+    // Confirm delete invokes onDelete exactly once
+    fireEvent.click(screen.getByRole("button", { name: "Delete snippet" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm delete" }));
+    expect(onDelete).toHaveBeenCalledTimes(1);
+    expect(onDelete).toHaveBeenCalledWith(snippetB.id);
+
+    cleanup();
+    renderWithQueryClient(
+      <SnippetSidebar
+        user={mockUser}
+        langFilter=""
+        tagFilter=""
+        allTags={[]}
+        loggingOut={false}
+        logoutError={null}
+        onNewSnippet={vi.fn()}
+        onSelectLang={vi.fn()}
+        onToggleTag={vi.fn()}
+        onLogout={vi.fn()}
+      />
+    );
+    const showAllLangsBtn = screen.getByRole("button", { name: "Show all (18)" });
+    expect(showAllLangsBtn.className).toContain("min-h-10");
+    expect(showAllLangsBtn.className).toContain("sm:min-h-0");
   });
 });

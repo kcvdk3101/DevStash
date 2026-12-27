@@ -197,9 +197,9 @@ function SnippetFormBody({
       className="fixed inset-0 z-50 flex items-center justify-center bg-canvas/80 p-3 sm:p-4 animate-ds-fade-in"
     >
       <div
-        className={`max-h-[90dvh] w-full max-w-2xl overflow-y-auto p-4 sm:p-6 animate-ds-scale-in ${CARD_SURFACE_CLASS}`}
+        className={`max-h-[90dvh] w-full max-w-2xl overflow-y-auto animate-ds-scale-in ${CARD_SURFACE_CLASS}`}
       >
-        <div className="mb-4 flex items-center justify-between gap-2">
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-hairline bg-canvas-card px-4 py-3.5 sm:px-6 sm:py-4">
           <h2
             id="snippet-form-title"
             className="text-xl font-normal tracking-[-0.02em] text-ink"
@@ -211,12 +211,16 @@ function SnippetFormBody({
             aria-label="Close modal"
             disabled={saving}
             onClick={handleClose}
-            className={pillButtonClass("iconGhost")}
+            className={pillButtonClass(
+              "iconGhost",
+              "inline-flex min-h-10 min-w-10 items-center justify-center sm:min-h-0 sm:min-w-0"
+            )}
           >
             <X className="h-4 w-4" />
           </button>
         </div>
-        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+        <form onSubmit={(e) => void handleSubmit(e)}>
+          <div className="space-y-4 px-4 py-4 sm:px-6">
           <div className="space-y-1.5">
             <label htmlFor="snippet-form-title-input" className={`block ${EYEBROW_MONO_CLASS}`}>
               Title
@@ -329,7 +333,8 @@ function SnippetFormBody({
               {formError}
             </p>
           )}
-          <div className="flex flex-wrap justify-end gap-2 pt-2">
+          </div>
+          <div className="sticky bottom-0 z-10 flex flex-wrap justify-end gap-2 border-t border-hairline bg-canvas-card px-4 py-3 sm:px-6 sm:py-4">
             <button
               type="button"
               disabled={saving}
