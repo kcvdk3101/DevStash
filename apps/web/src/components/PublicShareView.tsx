@@ -2,6 +2,8 @@
 
 import { Check, Code2, Copy } from "lucide-react";
 import Link from "next/link";
+import { useCallback, useState } from "react";
+import { TemplateFillBar } from "@/components/TemplateFillBar";
 import {
   CodeBlock,
   CodeBlockActions,
@@ -17,6 +19,7 @@ import {
   pillButtonClass,
 } from "@/components/ui/primitives";
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
+import { useSnippetTemplate } from "@/hooks/useSnippetTemplate";
 import type { Snippet } from "@/lib/api";
 import { getTechColor } from "@/lib/techColors";
 
@@ -32,6 +35,12 @@ export interface PublicShareViewProps {
  */
 export function PublicShareView({ snippet, loading, error, onRetry }: PublicShareViewProps) {
   const { copied, copyError, copy } = useCopyToClipboard();
+  const [codeCopyError, setCodeCopyError] = useState<string | null>(null);
+  const template = useSnippetTemplate(snippet?.content ?? "", snippet?.id ?? "");
+
+  const handleCodeCopyError = useCallback((message: string | null) => {
+    setCodeCopyError(message);
+  }, []);
 
   if (loading) {
     return (
@@ -69,7 +78,9 @@ export function PublicShareView({ snippet, loading, error, onRetry }: PublicShar
   }
 
   const langTech = getTechColor(snippet.language);
-  const lineCount = snippet.content.split("\n").length;
+  const displayedCode = template.isParameterized ? template.previewContent : snippet.content;
+  const lineCount = displayedCode.split("\n").length;
+  const displayedCopyError = copyError || codeCopyError;
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-6 sm:py-12 animate-ds-fade-slide-up">
@@ -85,37 +96,77 @@ export function PublicShareView({ snippet, loading, error, onRetry }: PublicShar
             </span>
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => void copy(snippet.content)}
-          className={pillButtonClass(
-            copied ? "copySuccess" : "copy",
-            "flex min-h-11 items-center gap-1.5 md:min-h-0"
-          )}
-        >
-          {copied ? (
-            <Check className="h-3.5 w-3.5 animate-ds-pop" />
-          ) : (
-            <Copy className="h-3.5 w-3.5" />
-          )}
-          {copied ? "Copied" : "Copy Code"}
-        </button>
+        {!template.isParameterized && (
+          <button
+            type="button"
+            onClick={() => void copy(snippet.content)}
+            className={pillButtonClass(
+              copied ? "copySuccess" : "copy",
+              "flex min-h-11 items-center gap-1.5 md:min-h-0"
+            )}
+          >
+            {copied ? (
+              <Check className="h-3.5 w-3.5 animate-ds-pop" />
+            ) : (
+              <Copy className="h-3.5 w-3.5" />
+            )}
+            {copied ? "Copied" : "Copy Code"}
+          </button>
+        )}
       </div>
-      {copyError && (
+      {displayedCopyError && (
         <p role="status" className="mb-4 text-xs text-rose-400">
-          {copyError}
+          {displayedCopyError}
         </p>
+      )}
+      {template.isParameterized && (
+        <TemplateFillBar
+          parsed={template.parsed}
+          values={template.values}
+          revealedSecrets={template.revealedSecrets}
+          systemTokens={template.systemTokens}
+          onValueChange={template.setValue}
+          onToggleSecret={template.toggleSecret}
+          onReset={template.reset}
+          onRegenerateUuid={template.regenerateUuid}
+          idPrefix="public"
+          privacyNote="Filled locally in your browser — never sent to DevStash servers."
+        />
       )}
       <CodeBlock>
         <CodeBlockHeader>
           <CodeBlockTitle language={snippet.language}>
-            {`${snippet.language} · ${lineCount} ${lineCount === 1 ? "line" : "lines"}`}
+            {template.isParameterized
+              ? `${snippet.language} · ${lineCount} ${lineCount === 1 ? "line" : "lines"} · live preview`
+              : `${snippet.language} · ${lineCount} ${lineCount === 1 ? "line" : "lines"}`}
           </CodeBlockTitle>
           <CodeBlockActions>
-            <CodeBlockCopyButton value={snippet.content} />
+            {template.isParameterized ? (
+              <>
+                <CodeBlockCopyButton
+                  value={snippet.content}
+                  label="Copy Raw"
+                  copiedLabel="Copied Raw"
+                  ariaLabel="Copy raw snippet"
+                  copiedAriaLabel="Copied raw snippet"
+                  idleVariant="outlineSm"
+                  onCopyError={handleCodeCopyError}
+                />
+                <CodeBlockCopyButton
+                  value={template.filledContent}
+                  label="Copy Filled"
+                  copiedLabel="Copied Filled"
+                  ariaLabel="Copy filled snippet"
+                  copiedAriaLabel="Copied filled snippet"
+                  onCopyError={handleCodeCopyError}
+                />
+              </>
+            ) : (
+              <CodeBlockCopyButton value={snippet.content} onCopyError={handleCodeCopyError} />
+            )}
           </CodeBlockActions>
         </CodeBlockHeader>
-        <CodeBlockContent code={snippet.content} language={snippet.language} />
+        <CodeBlockContent code={displayedCode} language={snippet.language} />
       </CodeBlock>
       {snippet.notes && (
         <div

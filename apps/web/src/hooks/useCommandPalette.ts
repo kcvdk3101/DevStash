@@ -24,6 +24,7 @@ export function useCommandPalette({ enabled, onSelectSnippet }: UseCommandPalett
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const [lastCopiedId, setLastCopiedId] = useState<string | null>(null);
+  const [fillingSnippet, setFillingSnippet] = useState<Snippet | null>(null);
   const {
     copied,
     copyError,
@@ -37,7 +38,21 @@ export function useCommandPalette({ enabled, onSelectSnippet }: UseCommandPalett
     setDebouncedQuery("");
     setActiveIndex(0);
     setLastCopiedId(null);
+    setFillingSnippet(null);
     resetCopy();
+  }, [resetCopy]);
+
+  const openFillView = useCallback(
+    (snippet: Snippet) => {
+      resetCopy();
+      setFillingSnippet(snippet);
+    },
+    [resetCopy]
+  );
+
+  const closeFillView = useCallback(() => {
+    resetCopy();
+    setFillingSnippet(null);
   }, [resetCopy]);
 
   useEffect(() => {
@@ -62,13 +77,17 @@ export function useCommandPalette({ enabled, onSelectSnippet }: UseCommandPalett
 
       if (e.key === "Escape" && open) {
         e.preventDefault();
-        closePalette();
+        if (fillingSnippet) {
+          closeFillView();
+        } else {
+          closePalette();
+        }
       }
     }
 
     window.addEventListener("keydown", handleGlobalKeyDown);
     return () => window.removeEventListener("keydown", handleGlobalKeyDown);
-  }, [enabled, open, closePalette]);
+  }, [enabled, open, fillingSnippet, closeFillView, closePalette]);
 
   useEffect(() => {
     if (!open) return;
@@ -120,9 +139,16 @@ export function useCommandPalette({ enabled, onSelectSnippet }: UseCommandPalett
   }, [items, resolvedActiveIndex, selectItem]);
 
   const copySnippet = useCallback(
-    async (snippet: Snippet) => {
+    async (snippet: Snippet): Promise<boolean> => {
       setLastCopiedId(snippet.id);
-      await copy(snippet.content);
+      return copy(snippet.content);
+    },
+    [copy]
+  );
+
+  const copyText = useCallback(
+    async (text: string): Promise<boolean> => {
+      return copy(text);
     },
     [copy]
   );
@@ -158,12 +184,16 @@ export function useCommandPalette({ enabled, onSelectSnippet }: UseCommandPalett
     error,
     copiedId,
     copyError,
+    fillingSnippet,
+    openFillView,
+    closeFillView,
     closePalette,
     moveNext,
     movePrev,
     selectItem,
     selectActive,
     copySnippet,
+    copyText,
     copyActive,
     retry,
   };

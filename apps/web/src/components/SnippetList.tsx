@@ -1,10 +1,11 @@
 "use client";
 
-import { Search, X } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { Globe, Search, X } from "lucide-react";
+import { useEffect, useMemo, useRef } from "react";
 import { PinIcon } from "@/components/icons";
 import { ERROR_ALERT_CLASS, pillButtonClass } from "@/components/ui/primitives";
 import type { Snippet } from "@/lib/api";
+import { countTemplateTokens, parseTemplate } from "@/lib/template";
 import { getTechColor } from "@/lib/techColors";
 
 const MAX_VISIBLE_CARD_TAGS = 3;
@@ -91,6 +92,18 @@ export function SnippetList({
   }, [canAutoLoad]);
 
   const resolvedTotal = Math.max(total ?? snippets.length, snippets.length);
+
+  const templateMetaById = useMemo(() => {
+    const map = new Map<string, { isParameterized: boolean; tokenCount: number }>();
+    for (const snippet of snippets) {
+      const parsed = parseTemplate(snippet.content);
+      map.set(snippet.id, {
+        isParameterized: parsed.isParameterized,
+        tokenCount: countTemplateTokens(parsed),
+      });
+    }
+    return map;
+  }, [snippets]);
 
   return (
     <section
@@ -189,6 +202,10 @@ export function SnippetList({
                 const isSelected = snippet.id === selectedId;
                 const visibleTags = snippet.tags.slice(0, MAX_VISIBLE_CARD_TAGS);
                 const hiddenTagCount = Math.max(0, snippet.tags.length - MAX_VISIBLE_CARD_TAGS);
+                const meta = templateMetaById.get(snippet.id);
+                const isParameterized = Boolean(meta?.isParameterized);
+                const tokenCount = meta?.tokenCount ?? 0;
+                const hasStatusBadges = isParameterized || snippet.isPublic;
                 return (
                   <button
                     key={snippet.id}
@@ -200,19 +217,43 @@ export function SnippetList({
                         : "border-hairline bg-canvas-card/40 hover:border-border-hover hover:bg-canvas-soft"
                     }`}
                   >
-                    <div className="flex items-center gap-1.5">
-                      {snippet.isPinned && (
-                        <span
-                          title="Pinned"
-                          aria-label="Pinned"
-                          className="shrink-0 text-accent-sunset"
-                        >
-                          <PinIcon className="h-3 w-3" />
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                        {snippet.isPinned && (
+                          <span
+                            title="Pinned"
+                            aria-label="Pinned"
+                            className="shrink-0 text-accent-sunset"
+                          >
+                            <PinIcon className="h-3 w-3" />
+                          </span>
+                        )}
+                        <span className="truncate text-sm font-normal text-ink">
+                          {snippet.title}
                         </span>
+                      </div>
+                      {hasStatusBadges && (
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          {isParameterized && (
+                            <span
+                              title={`${tokenCount} template ${tokenCount === 1 ? "variable" : "variables"}`}
+                              aria-label="Template variables"
+                              className="rounded-full border border-sky-400/35 bg-sky-400/10 px-1.5 py-0.5 font-mono text-[10px] leading-none text-sky-300"
+                            >
+                              {"{{}}"}
+                            </span>
+                          )}
+                          {snippet.isPublic && (
+                            <span
+                              title="Public"
+                              aria-label="Public"
+                              className="inline-flex items-center justify-center rounded-full border border-emerald-400/35 bg-emerald-400/10 p-1 text-emerald-300"
+                            >
+                              <Globe aria-hidden="true" className="h-2.5 w-2.5" />
+                            </span>
+                          )}
+                        </div>
                       )}
-                      <span className="truncate text-sm font-normal text-ink">
-                        {snippet.title}
-                      </span>
                     </div>
                     {visibleTags.length > 0 && (
                       <div className="mt-2 flex flex-wrap items-center gap-1.5">

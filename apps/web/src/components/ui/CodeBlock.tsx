@@ -37,7 +37,7 @@ export interface CodeBlockHeaderProps {
 export function CodeBlockHeader({ children, className = "" }: CodeBlockHeaderProps) {
   return (
     <div
-      className={`flex items-center justify-between gap-3 border-b border-hairline bg-canvas-soft px-4 py-2.5 ${className}`}
+      className={`flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas-soft px-4 py-2.5 ${className}`}
     >
       {children}
     </div>
@@ -81,7 +81,11 @@ export function CodeBlockActions({
   className = "",
 }: CodeBlockActionsProps) {
   const positionClasses = floating ? "absolute top-3 right-3 z-10" : "";
-  return <div className={`flex items-center gap-2 ${positionClasses} ${className}`}>{children}</div>;
+  return (
+    <div className={`flex shrink-0 items-center gap-2 ${positionClasses} ${className}`}>
+      {children}
+    </div>
+  );
 }
 
 export interface CodeBlockCopyButtonProps {
@@ -90,6 +94,7 @@ export interface CodeBlockCopyButtonProps {
   copiedLabel?: string;
   ariaLabel?: string;
   copiedAriaLabel?: string;
+  idleVariant?: "copy" | "outlineSm";
   onCopyError?: (message: string | null) => void;
   className?: string;
 }
@@ -103,6 +108,7 @@ export function CodeBlockCopyButton({
   copiedLabel = "Copied",
   ariaLabel = "Copy code block",
   copiedAriaLabel = "Copied code block",
+  idleVariant = "copy",
   onCopyError,
   className = "",
 }: CodeBlockCopyButtonProps) {
@@ -117,7 +123,7 @@ export function CodeBlockCopyButton({
   const variant = label
     ? copied
       ? "copySuccess"
-      : "copy"
+      : idleVariant
     : copied
       ? "copyIconSuccess"
       : "copyIcon";
@@ -132,7 +138,10 @@ export function CodeBlockCopyButton({
       onClick={() => void copy(value)}
       aria-label={accessibleLabel}
       title={accessibleLabel}
-      className={pillButtonClass(variant, `flex items-center gap-1.5 ${touchTargetClasses} ${className}`)}
+      className={pillButtonClass(
+        variant,
+        `flex shrink-0 items-center gap-1.5 whitespace-nowrap ${touchTargetClasses} ${className}`
+      )}
     >
       {copied ? (
         <Check className="h-3.5 w-3.5 animate-ds-pop" />

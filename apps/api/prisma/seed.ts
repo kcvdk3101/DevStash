@@ -1106,6 +1106,373 @@ State the chosen approach clearly in 2–3 sentences.
     tags: ["markdown", "adr", "docs"],
     isPublic: false,
   },
+
+  // Parameterized Templates across all 18 languages (Spec 015)
+  // Bash (2)
+  {
+    title: "Deploy Service to Kubernetes (Template)",
+    language: "bash",
+    content: `# Deploy {{service=api-gateway}} on {{date}} (req: {{uuid}})
+kubectl --context={{env:staging|prod}} -n {{env}} \\
+  set image deployment/{{service}} app=ghcr.io/devstash/{{service}}:{{image_tag}} \\
+  --record
+curl -sS -H "Authorization: Bearer {{api_token}}" \\
+  "https://hooks.internal/deploy?key=\${{ secrets.DEPLOY_KEY }}"`,
+    notes: "Demonstrates enum, default, unfilled literal guard, sensitive masking, system tokens, and ${{ ... }} conflict avoidance.",
+    tags: ["bash", "k8s", "template"],
+    isPublic: true,
+    shareId: "tpl-k8s-deploy",
+  },
+  {
+    title: "SSH Tunnel to Remote Database (Template)",
+    language: "bash",
+    content: `ssh -N -L {{local_port=5433}}:127.0.0.1:{{remote_port=5432}} {{ssh_user=deploy}}@{{bastion_host}} -i {{key_path=~/.ssh/id_ed25519}}`,
+    notes: "Forwards a local port to a private database through a bastion host.",
+    tags: ["bash", "ssh", "template"],
+    isPublic: false,
+  },
+
+  // SQL (2)
+  {
+    title: "Create Scoped Read-Only Role (Template)",
+    language: "sql",
+    content: `-- Generated on {{date}} (ticket: {{uuid}})
+CREATE ROLE {{role_name=analytics_ro}} WITH LOGIN PASSWORD '{{db_password}}';
+GRANT CONNECT ON DATABASE {{db_name=devstash}} TO {{role_name}};
+GRANT USAGE ON SCHEMA {{schema_name=public}} TO {{role_name}};
+GRANT SELECT ON ALL TABLES IN SCHEMA {{schema_name}} TO {{role_name}};`,
+    notes: "Provisions a least-privilege read-only database user with masked password preview.",
+    tags: ["sql", "postgres", "security", "template"],
+    isPublic: true,
+    shareId: "tpl-pg-readonly-role",
+  },
+  {
+    title: "Backfill Null Column Safely (Template)",
+    language: "sql",
+    content: `UPDATE {{table_name}}
+SET {{column_name}} = '{{default_value}}'
+WHERE {{column_name}} IS NULL
+  AND created_at >= '{{since_date=2026-01-01}}'::date
+LIMIT {{batch_size=1000}};`,
+    notes: "Batched backfill query template; adapt LIMIT with a CTE on PostgreSQL if needed.",
+    tags: ["sql", "migrations", "template"],
+    isPublic: false,
+  },
+
+  // TypeScript (1)
+  {
+    title: "Typed Fetch Client Helper (Template)",
+    language: "typescript",
+    content: `export async function fetch{{resource_name=Users}}(baseUrl = "{{base_url=https://api.example.com}}") {
+  const res = await fetch(\`\${baseUrl}/{{endpoint=users}}\`, {
+    method: "{{http_method:GET|POST|PUT|DELETE}}",
+    headers: {
+      Authorization: "Bearer {{api_token}}",
+      "X-Request-Id": "{{uuid}}",
+    },
+  });
+  if (!res.ok) throw new Error(\`HTTP \${res.status}\`);
+  return res.json() as Promise<unknown>;
+}`,
+    notes: "Reusable typed API helper template with sensitive token masking and UUID correlation header.",
+    tags: ["typescript", "http", "template"],
+    isPublic: false,
+  },
+
+  // JavaScript (1)
+  {
+    title: "Webhook Signature Verifier (Template)",
+    language: "javascript",
+    content: `import crypto from "node:crypto";
+
+export function verifySignature(rawBody, signature) {
+  const expected = crypto
+    .createHmac("{{hash_algo:sha256|sha512}}", "{{webhook_secret}}")
+    .update(rawBody)
+    .digest("hex");
+  return crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected));
+}`,
+    notes: "Constant-time HMAC verification template using Secret Leak Guard for webhook_secret.",
+    tags: ["javascript", "security", "template"],
+    isPublic: false,
+  },
+
+  // Python (1)
+  {
+    title: "Authenticated HTTP Session Call (Template)",
+    language: "python",
+    content: `import requests
+
+response = requests.request(
+    "{{http_method:GET|POST|PATCH}}",
+    "{{base_url=https://api.example.com}}/{{path=v1/items}}",
+    headers={
+        "Authorization": "Bearer {{api_token}}",
+        "X-Request-Date": "{{date}}",
+    },
+    timeout={{timeout_seconds=10}},
+)
+response.raise_for_status()
+print(response.json())`,
+    notes: "Quick diagnostic script for calling authenticated API endpoints.",
+    tags: ["python", "http", "template"],
+    isPublic: false,
+  },
+
+  // JSON (1)
+  {
+    title: "Service Config Manifest (Template)",
+    language: "json",
+    content: `{
+  "service": "{{service_name=billing-api}}",
+  "environment": "{{env:development|staging|production}}",
+  "port": {{port=8080}},
+  "releaseId": "{{uuid}}",
+  "generatedAt": "{{date}}",
+  "authToken": "{{auth_token}}"
+}`,
+    notes: "Environment-aware JSON config payload template.",
+    tags: ["json", "config", "template"],
+    isPublic: false,
+  },
+
+  // Go (1)
+  {
+    title: "HTTP Health Handler (Template)",
+    language: "go",
+    content: `package {{pkg_name=handlers}}
+
+import "net/http"
+
+func HealthCheck(w http.ResponseWriter, r *http.Request) {
+\tw.Header().Set("Content-Type", "application/json")
+\tw.WriteHeader(http.StatusOK)
+\t_, _ = w.Write([]byte(\`{"service":"{{service_name=api}}","env":"{{env:staging|prod}}","date":"{{date}}"}\`))
+}`,
+    notes: "Minimal Go HTTP health endpoint template with single-brace Go syntax intact.",
+    tags: ["go", "http", "template"],
+    isPublic: false,
+  },
+
+  // Dockerfile (1)
+  {
+    title: "Multi-Stage App Dockerfile (Template)",
+    language: "dockerfile",
+    content: `FROM {{base_image:node:22-alpine|node:20-slim}} AS builder
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npm run {{build_script=build}}
+
+FROM {{base_image}} AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=builder /app/{{output_dir=dist}} ./{{output_dir}}
+EXPOSE {{port=3000}}
+CMD ["node", "{{output_dir}}/{{entry_file=index.js}}"]`,
+    notes: "Multi-stage container build template reusing base_image and output_dir via deduplication.",
+    tags: ["dockerfile", "containers", "template"],
+    isPublic: false,
+  },
+
+  // TSX (1)
+  {
+    title: "Accessible Button Component (Template)",
+    language: "tsx",
+    content: `export function {{component_name=ActionButton}}({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="{{button_type:button|submit}}"
+      onClick={onClick}
+      style={{ padding: "8px 16px" }}
+      className="rounded-full bg-sky-500 text-white"
+    >
+      {{label=Continue}}
+    </button>
+  );
+}`,
+    notes: "Demonstrates TSX style={{ ... }} safely ignored while {{component_name}}, {{button_type}}, and {{label}} fill cleanly.",
+    tags: ["tsx", "react", "template"],
+    isPublic: false,
+  },
+
+  // Rust (1)
+  {
+    title: "Reqwest Bearer Call (Template)",
+    language: "rust",
+    content: `use reqwest::Client;
+
+pub async fn call_{{fn_name=endpoint}}() -> Result<String, reqwest::Error> {
+    let client = Client::new();
+    let res = client
+        .{{http_method:get|post}}("{{url=https://api.example.com/health}}")
+        .bearer_auth("{{api_token}}")
+        .header("X-Correlation-Id", "{{uuid}}")
+        .send()
+        .await?;
+    res.text().await
+}`,
+    notes: "Async Rust HTTP call template with masked Bearer token preview.",
+    tags: ["rust", "http", "template"],
+    isPublic: false,
+  },
+
+  // Java (1)
+  {
+    title: "Spring RestClient Snippet (Template)",
+    language: "java",
+    content: `import org.springframework.web.client.RestClient;
+
+var client = RestClient.builder()
+    .baseUrl("{{base_url=https://api.example.com}}")
+    .defaultHeader("Authorization", "Bearer {{api_token}}")
+    .defaultHeader("X-Request-Id", "{{uuid}}")
+    .build();
+
+String body = client.{{http_method:get|post}}()
+    .uri("/{{path=v1/status}}")
+    .retrieve()
+    .body(String.class);`,
+    notes: "Spring Boot 3+ RestClient template with sensitive token guard.",
+    tags: ["java", "spring", "template"],
+    isPublic: false,
+  },
+
+  // C# (1)
+  {
+    title: "HttpClient Request Snippet (Template)",
+    language: "csharp",
+    content: `using var client = new HttpClient { BaseAddress = new Uri("{{base_url=https://api.example.com}}") };
+client.DefaultRequestHeaders.Authorization =
+    new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", "{{api_token}}");
+client.DefaultRequestHeaders.Add("X-Correlation-Id", "{{uuid}}");
+
+var response = await client.GetAsync("/{{path=api/health}}");
+response.EnsureSuccessStatusCode();
+var body = await response.Content.ReadAsStringAsync();`,
+    notes: "C# HttpClient template ready for quick API smoke checks.",
+    tags: ["csharp", "dotnet", "template"],
+    isPublic: false,
+  },
+
+  // C++ (1)
+  {
+    title: "RAII Scoped Timer Header (Template)",
+    language: "cpp",
+    content: `#include <chrono>
+#include <iostream>
+
+struct {{struct_name=ScopedTimer}} {
+    const char* label = "{{label=benchmark}}";
+    std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
+    ~{{struct_name}}() {
+        auto elapsed = std::chrono::duration_cast<std::chrono::{{unit:milliseconds|microseconds}}>(
+            std::chrono::steady_clock::now() - start
+        ).count();
+        std::cout << label << ": " << elapsed << " {{unit}}\\n";
+    }
+};`,
+    notes: "Lightweight C++ RAII timer template with unit deduplication across template occurrences.",
+    tags: ["cpp", "performance", "template"],
+    isPublic: false,
+  },
+
+  // YAML (1)
+  {
+    title: "GitHub Actions Deploy Job (Template)",
+    language: "yaml",
+    content: `name: Deploy {{service_name=web-app}}
+on:
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: {{runner:ubuntu-latest|ubuntu-24.04}}
+    environment: {{env:staging|production}}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run deploy
+        env:
+          DEPLOY_KEY: \${{ secrets.DEPLOY_KEY }}
+          RELEASE_DATE: "{{date}}"
+        run: ./scripts/deploy.sh --env {{env}} --service {{service_name}}`,
+    notes: "Shows GitHub Actions \${{ secrets.DEPLOY_KEY }} left untouched alongside DevStash variables.",
+    tags: ["yaml", "ci-cd", "template"],
+    isPublic: true,
+    shareId: "tpl-gha-deploy",
+  },
+
+  // GraphQL (1)
+  {
+    title: "Paginated Query (Template)",
+    language: "graphql",
+    content: `query List{{entity_name=Snippets}} {
+  {{field_name=snippets}}(first: {{limit=20}}, sort: {{sort_dir:DESC|ASC}}) {
+    edges {
+      node {
+        id
+        title
+        updatedAt
+      }
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}`,
+    notes: "Relay-style paginated GraphQL query template.",
+    tags: ["graphql", "api", "template"],
+    isPublic: false,
+  },
+
+  // HTML (1)
+  {
+    title: "Open Graph Meta Tags (Template)",
+    language: "html",
+    content: `<meta property="og:title" content="{{page_title=DevStash}}" />
+<meta property="og:description" content="{{description=Fast developer snippet manager}}" />
+<meta property="og:type" content="{{og_type:website|article}}" />
+<meta property="og:url" content="{{canonical_url=https://devstash.local}}" />
+<meta name="last-modified" content="{{date}}" />`,
+    notes: "SEO and social sharing meta tags template.",
+    tags: ["html", "seo", "template"],
+    isPublic: false,
+  },
+
+  // CSS (1)
+  {
+    title: "Surface Theme Custom Properties (Template)",
+    language: "css",
+    content: `:root[data-theme="{{theme_name=midnight}}"] {
+  --surface-bg: {{bg_color=#0a0a0a}};
+  --surface-card: {{card_color=#16181d}};
+  --surface-accent: {{accent_color=#38bdf8}};
+  --surface-radius: {{radius:0.5rem|0.75rem|9999px}};
+}`,
+    notes: "Tokenized CSS custom properties block for theme variants.",
+    tags: ["css", "design-system", "template"],
+    isPublic: false,
+  },
+
+  // Markdown (1)
+  {
+    title: "Release Checklist (Template)",
+    language: "markdown",
+    content: `## Release {{version=v1.0.0}} — {{date}}
+
+- **Environment:** {{env:staging|production}}
+- **Owner:** {{owner=KhoiVuong}}
+- **Tracking ID:** \`{{uuid}}\`
+
+### Checklist
+- [ ] Run \`pnpm lint && pnpm typecheck && pnpm test\`
+- [ ] Verify rollback plan
+- [ ] Post release announcement in #{{channel=engineering}}`,
+    notes: "Copy-ready release checklist template with auto-populated date and tracking UUID.",
+    tags: ["markdown", "release", "template"],
+    isPublic: false,
+  },
 ];
 
 function resolveUniqueShareId(

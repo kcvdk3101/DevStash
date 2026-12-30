@@ -1,7 +1,7 @@
 "use client";
 
-import { X } from "lucide-react";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Shield, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   CARD_SURFACE_CLASS,
   EYEBROW_MONO_CLASS,
@@ -16,6 +16,7 @@ import {
   MAX_SNIPPET_TITLE_LENGTH,
   parseTagInput,
 } from "@/lib/snippets";
+import { countTemplateTokens, parseTemplate } from "@/lib/template";
 
 export type SnippetFormMode = "create" | "edit" | "duplicate";
 
@@ -47,6 +48,21 @@ const MODAL_COPY: Record<SnippetFormMode, { heading: string; submitLabel: string
 };
 
 const MAX_SNIPPET_NOTES_LENGTH = 5000;
+
+interface QuickInsertChip {
+  label: string;
+  snippet: string;
+  wrapSelection: boolean;
+  selectRange: readonly [number, number] | null;
+}
+
+const QUICK_INSERT_CHIPS: readonly QuickInsertChip[] = [
+  { label: "+ {{var}}", snippet: "{{var}}", wrapSelection: true, selectRange: [2, 5] },
+  { label: "+ {{var=default}}", snippet: "{{var=default}}", wrapSelection: false, selectRange: [2, 5] },
+  { label: "+ {{env:staging|prod}}", snippet: "{{env:staging|prod}}", wrapSelection: false, selectRange: [2, 5] },
+  { label: "+ {{date}}", snippet: "{{date}}", wrapSelection: false, selectRange: null },
+  { label: "+ {{uuid}}", snippet: "{{uuid}}", wrapSelection: false, selectRange: null },
+];
 
 function getInitialFormValues(
   mode: SnippetFormMode,
@@ -103,6 +119,34 @@ function SnippetFormBody({
   const [notes, setNotes] = useState(initialValues.notes);
   const [tags, setTags] = useState(initialValues.tags);
   const [formError, setFormError] = useState<string | null>(null);
+  const contentTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const parsedTemplate = useMemo(() => parseTemplate(content), [content]);
+  const detectedTokenCount = countTemplateTokens(parsedTemplate);
+  const hasForeignGitHubExpr = content.includes("${{");
+
+  function insertTemplateChip(chip: QuickInsertChip) {
+    if (saving) return;
+    const textarea = contentTextareaRef.current;
+    const start = textarea?.selectionStart ?? content.length;
+    const end = textarea?.selectionEnd ?? content.length;
+    const selected = content.slice(start, end).trim();
+    const insertion =
+      chip.wrapSelection && selected.length > 0 ? `{{var=${selected}}}` : chip.snippet;
+
+    const nextValue = content.slice(0, start) + insertion + content.slice(end);
+    setContent(nextValue);
+
+    const selectionStart = chip.selectRange ? start + chip.selectRange[0] : start + insertion.length;
+    const selectionEnd = chip.selectRange ? start + chip.selectRange[1] : start + insertion.length;
+    requestAnimationFrame(() => {
+      const target = contentTextareaRef.current;
+      if (!target) return;
+      target.focus();
+      if (typeof target.setSelectionRange === "function") {
+        target.setSelectionRange(selectionStart, selectionEnd);
+      }
+    });
+  }
 
   const handleClose = useCallback(() => {
     if (saving) return;
@@ -298,11 +342,33 @@ function SnippetFormBody({
               className={`w-full px-3 py-2 ${INPUT_SURFACE_CLASS}`}
             />
           </div>
-          <div className="space-y-1.5">
-            <label htmlFor="snippet-form-content" className={`block ${EYEBROW_MONO_CLASS}`}>
-              Snippet content
-            </label>
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label htmlFor="snippet-form-content" className={`block ${EYEBROW_MONO_CLASS}`}>
+                Snippet content
+              </label>
+              <span className="text-xs text-sky-300/90">Supports {"{{variables}}"}</span>
+            </div>
+            <div
+              role="group"
+              aria-label="Quick-insert template variable chips"
+              className="flex flex-wrap items-center gap-1.5"
+            >
+              <span className="mr-0.5 text-xs text-body-muted">Insert:</span>
+              {QUICK_INSERT_CHIPS.map((chip) => (
+                <button
+                  key={chip.label}
+                  type="button"
+                  disabled={saving}
+                  onClick={() => insertTemplateChip(chip)}
+                  className="min-h-10 rounded-full border border-sky-400/35 bg-sky-400/10 px-2.5 py-1 font-mono text-xs text-sky-300 transition-colors hover:border-sky-400/70 hover:bg-sky-400/20 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0"
+                >
+                  {chip.label}
+                </button>
+              ))}
+            </div>
             <textarea
+              ref={contentTextareaRef}
               id="snippet-form-content"
               placeholder="Paste code or command..."
               rows={10}
@@ -312,6 +378,73 @@ function SnippetFormBody({
               disabled={saving}
               className={`w-full p-3 font-mono ${INPUT_SURFACE_CLASS}`}
             />
+            {parsedTemplate.isParameterized ? (
+              <div
+                data-testid="template-detected-bar"
+                aria-live="polite"
+                className="space-y-2 rounded-lg border border-sky-400/30 bg-canvas-rail/90 px-3 py-2.5"
+              >
+                <div className="flex items-center gap-2 text-xs">
+                  <span aria-hidden="true" className="inline-block h-1.5 w-1.5 rounded-full bg-sky-400" />
+                  <span className="font-mono uppercase tracking-[0.08em] text-ink">
+                    Detected {detectedTokenCount}{" "}
+                    {detectedTokenCount === 1 ? "variable" : "variables"}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {parsedTemplate.fields.map((field) => {
+                    const label =
+                      field.kind === "select"
+                        ? `${field.name} (enum: ${field.options.join(" | ")})`
+                        : field.defaultValue
+                          ? `${field.name} = ${field.defaultValue}`
+                          : field.name;
+                    const badgeClass = field.sensitive
+                      ? "border-violet-400/45 bg-violet-400/10 text-violet-300"
+                      : field.kind === "select"
+                        ? "border-sky-400/45 bg-sky-400/10 text-sky-300"
+                        : "border-hairline bg-canvas-soft text-body";
+                    return (
+                      <span
+                        key={field.name}
+                        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-xs ${badgeClass}`}
+                      >
+                        <span>{label}</span>
+                        {field.sensitive && (
+                          <>
+                            <Shield aria-hidden="true" className="h-2.5 w-2.5" />
+                            <span>Secret</span>
+                          </>
+                        )}
+                      </span>
+                    );
+                  })}
+                  {parsedTemplate.hasDate && (
+                    <span className="rounded-full border border-emerald-400/40 bg-emerald-400/10 px-2.5 py-0.5 font-mono text-xs text-emerald-300">
+                      date (system)
+                    </span>
+                  )}
+                  {parsedTemplate.hasUuid && (
+                    <span className="rounded-full border border-emerald-400/40 bg-emerald-400/10 px-2.5 py-0.5 font-mono text-xs text-emerald-300">
+                      uuid (system)
+                    </span>
+                  )}
+                  {hasForeignGitHubExpr && (
+                    <span className="rounded-full border border-hairline bg-canvas-soft px-2.5 py-0.5 font-mono text-xs text-body-muted">
+                      {"${{ ... }} ignored safely"}
+                    </span>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <p
+                data-testid="template-detected-bar"
+                className="rounded-lg border border-hairline bg-canvas-rail/70 px-3 py-2 text-xs text-body-muted"
+              >
+                Tip: Use {"{{var}}"}, {"{{var=default}}"}, {"{{env:a|b}}"}, {"{{date}}"}, or{" "}
+                {"{{uuid}}"} to turn this snippet into a fillable template.
+              </p>
+            )}
           </div>
           <div className="space-y-1.5">
             <label htmlFor="snippet-form-notes" className={`block ${EYEBROW_MONO_CLASS}`}>
