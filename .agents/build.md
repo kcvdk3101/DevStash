@@ -23,6 +23,7 @@ Translate an approved spec (`docs/specs/NNN-slug.md`) into a concrete Implementa
    - **Frontend (`apps/web`):** Follow `apps/web/AGENTS.md` and `react-feature` — thin `page.tsx`, `src/lib/api.ts` gateway, hooks/components, Loading/Empty/Error (+ Retry) states, plus Vitest + RTL tests.
 4. **Self-Verification & PR Prep:**
    - Run `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm build` (when UI/build changes) and capture exact outputs.
+   - Verify algorithmic & prototype safety before hand-off: string/collection scanners must be strictly `O(n)` (cache monotonic indices instead of rescanning in nested loops; no backtracking regexes), and dynamic key-value maps indexed by user-defined keys (`__proto__`, `constructor`, `toString`) must use `Map` or `Object.create(null)` + `Object.hasOwn(...)` rather than plain `{}`.
    - Inspect `git diff` against `AC-*` and scoped `AGENTS.md` invariants.
    - When the user asks to commit, push, or open a PR, follow `github-pr-workflow` (preflight script, `Co-authored-by` trailer, PR template, `Closes #<issue>`, assignee/existing labels/`DevStash Project`, `CI Gate`) and move the Project item status to **`In review`**.
 

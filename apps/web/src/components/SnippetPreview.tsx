@@ -4,6 +4,7 @@ import { ArrowLeft, Check, Code2, Copy, CopyPlus, Folder, Pencil, Share2, Trash2
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { PinIcon } from "@/components/icons";
+import { TemplateFillBar } from "@/components/TemplateFillBar";
 import {
   CodeBlock,
   CodeBlockActions,
@@ -19,6 +20,7 @@ import {
   pillButtonClass,
 } from "@/components/ui/primitives";
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
+import { useSnippetTemplate } from "@/hooks/useSnippetTemplate";
 import type { Collection, Snippet } from "@/lib/api";
 import { getTechColor } from "@/lib/techColors";
 
@@ -67,6 +69,7 @@ export function SnippetPreview({
   const [copyError, setCopyError] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const isDeleting = Boolean(snippet && deletingId === snippet.id);
+  const template = useSnippetTemplate(snippet?.content ?? "", snippet?.id ?? "");
 
   useEffect(() => {
     if (!confirmingDelete || isDeleting) return;
@@ -130,7 +133,8 @@ export function SnippetPreview({
   const isUpdating = updatingId === snippet.id;
   const isMovingCollection = movingCollectionId === snippet.id;
   const isSnippetBusy = isDeleting || isUpdating;
-  const lineCount = snippet.content.split("\n").length;
+  const displayedCode = template.isParameterized ? template.previewContent : snippet.content;
+  const lineCount = displayedCode.split("\n").length;
   const hasMetadata = Boolean(onChangeCollection) || snippet.tags.length > 0;
   const displayedCopyError = copyError || shareCopyError;
   const encodedShareId = snippet.shareId ? encodeURIComponent(snippet.shareId) : null;
@@ -321,16 +325,54 @@ export function SnippetPreview({
           </div>
         )}
 
+        {template.isParameterized && (
+          <TemplateFillBar
+            parsed={template.parsed}
+            values={template.values}
+            revealedSecrets={template.revealedSecrets}
+            systemTokens={template.systemTokens}
+            onValueChange={template.setValue}
+            onToggleSecret={template.toggleSecret}
+            onReset={template.reset}
+            onRegenerateUuid={template.regenerateUuid}
+            idPrefix="preview"
+          />
+        )}
+
         <CodeBlock>
           <CodeBlockHeader>
             <CodeBlockTitle language={snippet.language}>
-              {`${snippet.language} · ${lineCount} ${lineCount === 1 ? "line" : "lines"}`}
+              {template.isParameterized
+                ? `${snippet.language} · ${lineCount} ${lineCount === 1 ? "line" : "lines"} · live preview`
+                : `${snippet.language} · ${lineCount} ${lineCount === 1 ? "line" : "lines"}`}
             </CodeBlockTitle>
             <CodeBlockActions>
-              <CodeBlockCopyButton value={snippet.content} onCopyError={handleCodeCopyError} />
+              {template.isParameterized ? (
+                <>
+                  <CodeBlockCopyButton
+                    value={snippet.content}
+                    label="Copy Raw"
+                    copiedLabel="Copied Raw"
+                    ariaLabel="Copy raw snippet"
+                    copiedAriaLabel="Copied raw snippet"
+                    idleVariant="outlineSm"
+                    onCopyError={handleCodeCopyError}
+                  />
+                  <CodeBlockCopyButton
+                    value={template.filledContent}
+                    label="Copy Filled"
+                    copiedLabel="Copied Filled"
+                    ariaLabel="Copy filled snippet"
+                    copiedAriaLabel="Copied filled snippet"
+                    onCopyError={handleCodeCopyError}
+                  />
+                </>
+              ) : (
+                <CodeBlockCopyButton value={snippet.content} onCopyError={handleCodeCopyError} />
+              )}
             </CodeBlockActions>
           </CodeBlockHeader>
-          <CodeBlockContent code={snippet.content} language={snippet.language} />
+          <CodeBlockContent code={displayedCode} language={snippet.language} />
         </CodeBlock>
 
         {snippet.notes && (

@@ -21,11 +21,11 @@ export function useCopyToClipboard(fallbackError = "Failed to copy snippet to cl
   }, []);
 
   const copy = useCallback(
-    async (text: string) => {
+    async (text: string): Promise<boolean> => {
       setCopyError(null);
       if (!navigator.clipboard?.writeText) {
         setCopyError("Clipboard is unavailable in this browser context.");
-        return;
+        return false;
       }
 
       try {
@@ -35,8 +35,10 @@ export function useCopyToClipboard(fallbackError = "Failed to copy snippet to cl
           clearTimeout(timerRef.current);
         }
         timerRef.current = setTimeout(() => setCopied(false), COPIED_RESET_MS);
+        return true;
       } catch {
         setCopyError(fallbackError);
+        return false;
       }
     },
     [fallbackError]
