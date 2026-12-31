@@ -24,7 +24,7 @@ const INTERACTIVE_MOTION =
   "transition-all duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100";
 
 export const PILL_BUTTON_VARIANTS: Record<PillButtonVariant, string> = {
-  primary: `rounded-full border border-primary bg-primary text-on-primary hover:bg-ink-hover ${INTERACTIVE_MOTION}`,
+  primary: `rounded-full border border-primary bg-primary text-on-primary hover:bg-ink-hover ${INTERACTIVE_MOTION} disabled:border-hairline disabled:bg-canvas-mid disabled:text-body-muted disabled:opacity-100 disabled:hover:bg-canvas-mid`,
   outline: `rounded-full border border-pill-border bg-transparent text-ink hover:border-ink/60 hover:bg-canvas-soft ${INTERACTIVE_MOTION}`,
   outlineSm: `rounded-full border border-pill-border bg-transparent px-3 py-1.5 text-xs text-ink hover:border-ink/60 hover:bg-canvas-soft ${INTERACTIVE_MOTION}`,
   outlineSmActive: `rounded-full border border-ink/60 bg-canvas-soft px-3 py-1.5 text-xs text-ink hover:bg-canvas-mid ${INTERACTIVE_MOTION}`,
