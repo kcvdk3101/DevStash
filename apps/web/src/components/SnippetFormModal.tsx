@@ -2,6 +2,7 @@
 
 import { Shield, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { SecretLeakBanner } from "@/components/SecretLeakBanner";
 import {
   CARD_SURFACE_CLASS,
   EYEBROW_MONO_CLASS,
@@ -10,6 +11,13 @@ import {
 } from "@/components/ui/primitives";
 import type { CreateSnippetPayload, UpdateSnippetPayload } from "@/hooks/useSnippets";
 import type { Collection, Snippet } from "@/lib/api";
+import {
+  applyAllQuickFixes,
+  applyQuickFix,
+  buildFindingsFingerprint,
+  scanSecrets,
+  type SecretFinding,
+} from "@/lib/secretScanner";
 import {
   buildDuplicateTitle,
   LANGUAGES,
@@ -119,10 +127,57 @@ function SnippetFormBody({
   const [notes, setNotes] = useState(initialValues.notes);
   const [tags, setTags] = useState(initialValues.tags);
   const [formError, setFormError] = useState<string | null>(null);
+  const [acknowledgedFingerprint, setAcknowledgedFingerprint] = useState<string | null>(null);
+  const [saveBlockedFingerprint, setSaveBlockedFingerprint] = useState<string | null>(null);
   const contentTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const secretBannerRef = useRef<HTMLElement | null>(null);
+  const ackCheckboxRef = useRef<HTMLInputElement | null>(null);
   const parsedTemplate = useMemo(() => parseTemplate(content), [content]);
   const detectedTokenCount = countTemplateTokens(parsedTemplate);
   const hasForeignGitHubExpr = content.includes("${{");
+  // Scan synchronously so paste + immediate Submit cannot bypass the Pre-Save gate.
+  const secretFindings = useMemo(() => scanSecrets(content, notes), [content, notes]);
+  const findingsFingerprint = useMemo(
+    () => buildFindingsFingerprint(secretFindings),
+    [secretFindings]
+  );
+  const isSecretAcknowledged =
+    secretFindings.length > 0 && acknowledgedFingerprint === findingsFingerprint;
+  const showSubmitBlockedAlert =
+    secretFindings.length > 0 &&
+    !isSecretAcknowledged &&
+    saveBlockedFingerprint === findingsFingerprint;
+  const isEditingPublic = mode === "edit" && Boolean(initialSnippet?.isPublic);
+
+  function handleFixSingleSecret(finding: SecretFinding) {
+    if (saving) return;
+    if (finding.field === "content") {
+      setContent((prev) => applyQuickFix(prev, finding));
+    } else {
+      setNotes((prev) => applyQuickFix(prev, finding));
+    }
+  }
+
+  function handleFixAllSecrets() {
+    if (saving) return;
+    const contentFindings = secretFindings.filter((f) => f.field === "content");
+    const notesFindings = secretFindings.filter((f) => f.field === "notes");
+    if (contentFindings.length > 0) {
+      setContent((prev) => applyAllQuickFixes(prev, contentFindings));
+    }
+    if (notesFindings.length > 0) {
+      setNotes((prev) => applyAllQuickFixes(prev, notesFindings));
+    }
+    setAcknowledgedFingerprint(null);
+    setSaveBlockedFingerprint(null);
+  }
+
+  function handleAcknowledgedChange(checked: boolean) {
+    setAcknowledgedFingerprint(checked ? findingsFingerprint : null);
+    if (checked) {
+      setSaveBlockedFingerprint(null);
+    }
+  }
 
   function insertTemplateChip(chip: QuickInsertChip) {
     if (saving) return;
@@ -190,6 +245,8 @@ function SnippetFormBody({
     setNotes("");
     setTags("");
     setFormError(null);
+    setAcknowledgedFingerprint(null);
+    setSaveBlockedFingerprint(null);
   }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
@@ -198,6 +255,13 @@ function SnippetFormBody({
 
     if (mode === "edit" && (!initialSnippet || !onUpdate)) {
       setFormError("Cannot edit snippet: missing target snippet.");
+      return;
+    }
+
+    if (secretFindings.length > 0 && !isSecretAcknowledged) {
+      setSaveBlockedFingerprint(findingsFingerprint);
+      secretBannerRef.current?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
+      ackCheckboxRef.current?.focus();
       return;
     }
 
@@ -461,6 +525,20 @@ function SnippetFormBody({
               className={`w-full p-3 ${INPUT_SURFACE_CLASS}`}
             />
           </div>
+          {secretFindings.length > 0 && (
+            <SecretLeakBanner
+              findings={secretFindings}
+              isEditingPublic={isEditingPublic}
+              acknowledged={isSecretAcknowledged}
+              showSubmitBlockedAlert={showSubmitBlockedAlert}
+              saving={saving}
+              bannerRef={secretBannerRef}
+              ackCheckboxRef={ackCheckboxRef}
+              onFixSingle={handleFixSingleSecret}
+              onFixAll={handleFixAllSecrets}
+              onAcknowledgedChange={handleAcknowledgedChange}
+            />
+          )}
           {formError && (
             <p role="alert" className="text-xs text-rose-400">
               {formError}

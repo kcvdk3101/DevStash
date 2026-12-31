@@ -4,6 +4,7 @@ import { ArrowLeft, Check, Code2, Copy, CopyPlus, Folder, Pencil, Share2, Trash2
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { PinIcon } from "@/components/icons";
+import { PreShareGuardDialog } from "@/components/PreShareGuardDialog";
 import { TemplateFillBar } from "@/components/TemplateFillBar";
 import {
   CodeBlock,
@@ -22,6 +23,7 @@ import {
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import { useSnippetTemplate } from "@/hooks/useSnippetTemplate";
 import type { Collection, Snippet } from "@/lib/api";
+import { scanSecrets, type SecretFinding } from "@/lib/secretScanner";
 import { getTechColor } from "@/lib/techColors";
 
 export interface SnippetPreviewProps {
@@ -68,8 +70,38 @@ export function SnippetPreview({
 }: SnippetPreviewProps) {
   const [copyError, setCopyError] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [preShareGuard, setPreShareGuard] = useState<{
+    snippetId: string;
+    findings: readonly SecretFinding[];
+  } | null>(null);
   const isDeleting = Boolean(snippet && deletingId === snippet.id);
   const template = useSnippetTemplate(snippet?.content ?? "", snippet?.id ?? "");
+  const activePreShareGuard =
+    snippet && preShareGuard && preShareGuard.snippetId === snippet.id ? preShareGuard : null;
+  const activeSnippetId = snippet?.id;
+
+  useEffect(() => {
+    setPreShareGuard(null);
+  }, [activeSnippetId]);
+
+  const handleClosePreShareGuard = useCallback(() => {
+    setPreShareGuard(null);
+  }, []);
+
+  function handleShareButtonClick() {
+    if (!snippet) return;
+    setConfirmingDelete(false);
+    if (snippet.isPublic) {
+      onToggleShare(snippet);
+      return;
+    }
+    const findings = scanSecrets(snippet.content, snippet.notes);
+    if (findings.length === 0) {
+      onToggleShare(snippet);
+      return;
+    }
+    setPreShareGuard({ snippetId: snippet.id, findings });
+  }
 
   useEffect(() => {
     if (!confirmingDelete || isDeleting) return;
@@ -227,7 +259,7 @@ export function SnippetPreview({
             <button
               type="button"
               disabled={isSharing || isSnippetBusy}
-              onClick={() => onToggleShare(snippet)}
+              onClick={handleShareButtonClick}
               className={pillButtonClass(
                 snippet.isPublic ? "publicPill" : "privatePill",
                 "flex min-h-10 items-center gap-1.5 sm:min-h-0"
@@ -382,6 +414,23 @@ export function SnippetPreview({
           </div>
         )}
       </div>
+      {activePreShareGuard && (
+        <PreShareGuardDialog
+          key={activePreShareGuard.snippetId}
+          findings={activePreShareGuard.findings}
+          sharing={isSharing}
+          canEdit={Boolean(onEdit)}
+          onCancel={handleClosePreShareGuard}
+          onEditAndConvert={() => {
+            setPreShareGuard(null);
+            onEdit?.(snippet);
+          }}
+          onPublishAnyway={() => {
+            setPreShareGuard(null);
+            onToggleShare(snippet);
+          }}
+        />
+      )}
     </main>
   );
 }
